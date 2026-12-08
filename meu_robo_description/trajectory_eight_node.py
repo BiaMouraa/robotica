@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
-"""
-Seguimento de trajetoria em 8 (lemniscata de Gerono).
+"""Seguimento de trajetória em forma de oito (lemniscata de Gerono).
 
-Pratica 05: o controle usa o estado estimado pelo filtro de Kalman
-(/odometry/filtered, pacote robot_localization).
+Na Prática 04 o controle usava diretamente GPS e IMU; na Prática 05 passou
+a usar o estado estimado pelo filtro de Kalman estendido do
+robot_localization (/odometry/filtered). A fonte de pose é escolhida pelo
+parâmetro pose_source:
+  ekf      /odometry/filtered                       (padrão, Prática 05)
+  sensors  IMU (yaw) + GPS (x, y) com filtro exponencial (Prática 04)
+  odom     /odom, odometria das rodas
 
-pose_source:
-  ekf      -> /odometry/filtered   (padrao, pratica 05)
-  sensors  -> IMU (yaw) + GPS (x,y) com filtro exponencial (pratica 04)
-  odom     -> /odom                (odometria das rodas)
-
-Trajetoria de referencia:
+Trajetória de referência:
     x_r(t) = A sin(w t)
     y_r(t) = (B/2) sin(2 w t)
 
-Controle: feedforward (kff * velocidade da referencia) + realimentacao
-proporcional (kp_x, kp_y) sobre um ponto de controle a "lookahead" metros
-a frente do robo, convertido para (v, w) do modelo uniciclo.
+Lei de controle: um termo de alimentação direta (kff vezes a velocidade da
+referência) somado a uma realimentação proporcional (kp_x, kp_y) aplicada a
+um ponto de controle situado lookahead metros à frente do robô. Controlar
+esse ponto, e não o centro do eixo, torna o modelo uniciclo invertível, e o
+comando cartesiano (ux, uy) pode ser convertido diretamente em (v, w).
 
-Topicos publicados para o PlotJuggler / RViz:
+Tópicos publicados para o PlotJuggler e o RViz:
     /cmd_vel                           geometry_msgs/Twist
     /trajectory_eight/reference        geometry_msgs/PointStamped  (x_r, y_r)
     /trajectory_eight/estimate         geometry_msgs/PointStamped  (x, y, yaw usados no controle)
@@ -39,24 +40,31 @@ from geometry_msgs.msg import Twist, PointStamped, Vector3Stamped, PoseStamped
 from nav_msgs.msg import Odometry, Path
 from sensor_msgs.msg import Imu, NavSatFix
 
-EARTH_RADIUS = 6378137.0  # WGS84 semi-eixo maior [m]
+EARTH_RADIUS = 6378137.0  # semieixo maior do WGS-84 (m)
 
 
 def yaw_from_quaternion(q):
+    """Ângulo de guinada (yaw) de um quatérnio, em radianos."""
     siny_cosp = 2.0 * (q.w * q.z + q.x * q.y)
     cosy_cosp = 1.0 - 2.0 * (q.y * q.y + q.z * q.z)
     return math.atan2(siny_cosp, cosy_cosp)
 
 
 def wrap_angle(a):
+    """Normaliza um ângulo para o intervalo [-pi, pi]."""
     return math.atan2(math.sin(a), math.cos(a))
 
 
 class TrajectoryEightNode(Node):
+    """Gera a referência em oito e calcula o comando de velocidade."""
+
     def __init__(self):
         super().__init__('trajectory_eight_node')
 
-        # ---------------- Parametros ----------------
+        # ---------------- Parâmetros ----------------
+        # A e B definem a amplitude em x e y; omega, a velocidade angular da
+        # referência. Os sinais e o deslocamento do GPS repetem os do
+        # sensor_prep_node, para o modo pose_source=sensors.
         self.declare_parameter('A', 1.0)
         self.declare_parameter('B', 2.0)
         self.declare_parameter('omega', 0.5)
@@ -65,7 +73,7 @@ class TrajectoryEightNode(Node):
         self.declare_parameter('kp_x', 1.0)
         self.declare_parameter('kp_y', 1.0)
         self.declare_parameter('pose_source', 'ekf')  # ekf | sensors | odom
-        self.declare_parameter('use_sensors', True)   # legado da pratica 04
+        self.declare_parameter('use_sensors', True)   # herdado da Prática 04
         self.declare_parameter('lookahead', 0.15)
         self.declare_parameter('v_max', 0.8)
         self.declare_parameter('w_max', 2.5)
@@ -91,7 +99,7 @@ class TrajectoryEightNode(Node):
         use_sensors = gp('use_sensors').value
         if isinstance(use_sensors, str):
             use_sensors = use_sensors.lower() in ('true', '1', 'yes')
-        # Compatibilidade: use_sensors:=false da pratica 04 equivale a odom
+        # Compatibilidade: use_sensors:=false da Prática 04 equivale a odom.
         if not use_sensors and self.pose_source == 'ekf':
             self.pose_source = 'odom'
         if self.pose_source not in ('ekf', 'sensors', 'odom'):
@@ -118,7 +126,7 @@ class TrajectoryEightNode(Node):
         self.have_pos = False
         self.have_yaw = False
 
-        # Sensores brutos (plot) e fallback pose_source=sensors
+        # Sensores brutos (para os gráficos) e o modo pose_source=sensors.
         self.gps_origin_lat = None
         self.gps_origin_lon = None
         self._gps_acc = []
@@ -143,7 +151,7 @@ class TrajectoryEightNode(Node):
         self.gt_path = Path()
         self.gt_path.header.frame_id = 'odom'
 
-        # ---------------- ROS I/O ----------------
+        # ---------------- Entradas e saídas ROS ----------------
         sensor_qos = QoSProfile(depth=10,
                                 reliability=ReliabilityPolicy.BEST_EFFORT,
                                 history=HistoryPolicy.KEEP_LAST)
@@ -174,6 +182,7 @@ class TrajectoryEightNode(Node):
 
     # ---------------- Callbacks ----------------
     def imu_callback(self, msg: Imu):
+        """Guarda o yaw da IMU; no modo sensors ele é o yaw de controle."""
         self.imu_yaw = yaw_from_quaternion(msg.orientation)
         self.yaw_sample = self.imu_yaw
         self.have_yaw_sample = True
@@ -182,6 +191,7 @@ class TrajectoryEightNode(Node):
             self.have_yaw = True
 
     def gps_callback(self, msg: NavSatFix):
+        """Converte o GPS em XY (mesma lógica do sensor_prep_node) e filtra."""
         if math.isnan(msg.latitude) or math.isnan(msg.longitude):
             return
 
@@ -193,8 +203,8 @@ class TrajectoryEightNode(Node):
                 return
             self.gps_origin_lat = sum(p[0] for p in self._gps_acc) / len(self._gps_acc)
             self.gps_origin_lon = sum(p[1] for p in self._gps_acc) / len(self._gps_acc)
-            # A origem media e a posicao inicial da ANTENA; no frame odom ela
-            # esta deslocada da base pelo braco de alavanca, na orientacao inicial.
+            # A origem média é a posição inicial da antena; no frame odom ela
+            # fica deslocada da base pelo braço de alavanca, na orientação inicial.
             yaw0 = math.atan2(sum(math.sin(p[2]) for p in self._gps_acc),
                               sum(math.cos(p[2]) for p in self._gps_acc))
             c0, s0 = math.cos(yaw0), math.sin(yaw0)
@@ -214,6 +224,7 @@ class TrajectoryEightNode(Node):
         x += self.antenna_start[0]
         y += self.antenna_start[1]
 
+        # Filtro exponencial simples para suavizar o ruído do GPS.
         if not self.have_pos:
             self.x, self.y = x, y
         else:
@@ -223,6 +234,7 @@ class TrajectoryEightNode(Node):
         self.have_pos = True
 
     def latlon_to_xy(self, lat, lon):
+        """Projeção equiretangular local em torno da origem do GPS."""
         dlat = math.radians(lat - self.gps_origin_lat)
         dlon = math.radians(lon - self.gps_origin_lon)
         east = EARTH_RADIUS * dlon * math.cos(math.radians(self.gps_origin_lat))
@@ -230,6 +242,7 @@ class TrajectoryEightNode(Node):
         return self.gps_x_sign * east, self.gps_y_sign * north
 
     def odom_callback(self, msg: Odometry):
+        """Odometria das rodas: usada no controle apenas no modo odom."""
         self.odom_x = msg.pose.pose.position.x
         self.odom_y = msg.pose.pose.position.y
         self.odom_yaw = yaw_from_quaternion(msg.pose.pose.orientation)
@@ -239,6 +252,7 @@ class TrajectoryEightNode(Node):
             self.have_yaw = True
 
     def ekf_callback(self, msg: Odometry):
+        """Estado estimado pelo EKF: usado no controle no modo ekf (padrão)."""
         x = msg.pose.pose.position.x
         y = msg.pose.pose.position.y
         yaw = yaw_from_quaternion(msg.pose.pose.orientation)
@@ -248,18 +262,20 @@ class TrajectoryEightNode(Node):
             self.have_yaw = True
 
     def gt_callback(self, msg: Odometry):
+        """Pose verdadeira, usada só para comparação nos gráficos."""
         self.gt_x = msg.pose.pose.position.x
         self.gt_y = msg.pose.pose.position.y
         self.gt_yaw = yaw_from_quaternion(msg.pose.pose.orientation)
         self.have_gt = True
 
     def raw_callback(self, msg: PointStamped):
-        # Estado bruto ja no frame odom (origem + braco de alavanca compensados)
+        # Estado bruto já no frame odom (origem e braço de alavanca compensados).
         self.gps_x_raw = msg.point.x
         self.gps_y_raw = msg.point.y
 
-    # ---------------- Referencia ----------------
+    # ---------------- Referência ----------------
     def reference(self, t):
+        """Posição (xr, yr) e velocidade (vxr, vyr) da referência no instante t."""
         w = self.omega
         xr = self.A * math.sin(w * t)
         yr = 0.5 * self.B * math.sin(2.0 * w * t)
@@ -269,11 +285,14 @@ class TrajectoryEightNode(Node):
 
     # ---------------- Controle ----------------
     def control_loop(self):
+        """Calcula e publica o comando (v, w) a cada período de controle."""
         now = self.get_clock().now()
 
         if not (self.have_pos and self.have_yaw):
             return
 
+        # Espera start_delay segundos depois que a estimativa fica pronta,
+        # para o filtro estabilizar antes de o robô começar a andar.
         if self.first_ready_time is None:
             self.first_ready_time = now
             self.get_logger().info('Estado pronto; iniciando em '
@@ -290,6 +309,8 @@ class TrajectoryEightNode(Node):
         ex = xr - self.x
         ey = yr - self.y
 
+        # Ponto de controle à frente do robô e ponto correspondente na
+        # referência, deslocado na direção da velocidade de referência.
         cth, sth = math.cos(self.yaw), math.sin(self.yaw)
         px = self.x + self.lookahead * cth
         py = self.y + self.lookahead * sth
@@ -301,12 +322,14 @@ class TrajectoryEightNode(Node):
         else:
             pxr, pyr = xr, yr
 
+        # Comando cartesiano: alimentação direta + correção proporcional.
         ux = self.kff * vxr
         uy = self.kff * vyr
         if self.use_feedback:
             ux += self.kp_x * (pxr - px)
             uy += self.kp_y * (pyr - py)
 
+        # Conversão do comando cartesiano em (v, w) do uniciclo, com saturação.
         v = ux * cth + uy * sth
         w = (-ux * sth + uy * cth) / self.lookahead
 
@@ -321,6 +344,7 @@ class TrajectoryEightNode(Node):
         self.publish_debug(now, t, xr, yr, ex, ey)
 
     def publish_debug(self, now, t, xr, yr, ex, ey):
+        """Publica referência, estimativa, erro e trajetórias para análise."""
         stamp = now.to_msg()
 
         ref = PointStamped()
@@ -364,6 +388,7 @@ class TrajectoryEightNode(Node):
         if self.have_gt:
             append_pose(self.gt_path, self.gt_x, self.gt_y, self.gt_yaw)
 
+        # Limita o tamanho das trajetórias para o RViz continuar leve.
         if len(self.ref_path.poses) > self.path_max_points:
             del self.ref_path.poses[0]
             del self.est_path.poses[0]
@@ -383,6 +408,7 @@ class TrajectoryEightNode(Node):
                 f'{gt_txt} raw=({self.gps_x_raw:+.2f},{self.gps_y_raw:+.2f})')
 
     def stop(self):
+        """Envia velocidade nula, para o robô não seguir andando ao encerrar."""
         self.pub_cmd.publish(Twist())
 
 

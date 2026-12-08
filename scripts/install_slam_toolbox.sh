@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Ambiente WSL sem sudo (Prática 05.2): baixa os pacotes .deb do
+# slam_toolbox e das partes do Nav2 de que ele depende e os extrai em
+# ~/ros_overlay. Em uma instalação comum, use apt (ver README).
 set -euo pipefail
 OVERLAY="${HOME}/ros_overlay"
 DEBDIR="/tmp/slam_debs"

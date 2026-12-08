@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Ambiente WSL sem sudo (Prática 05.2): extrai em ~/ros_overlay as
+# bibliotecas de sistema do Ceres (glog, SuiteSparse, METIS, gflags) e
+# confere se o plugin do slam_toolbox encontra todas elas.
 set -euo pipefail
 OVERLAY="${HOME}/ros_overlay"
 DEBDIR="/tmp/slam_sysdeps"

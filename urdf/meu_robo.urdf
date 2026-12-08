@@ -1,6 +1,10 @@
 <?xml version="1.0"?>
 <robot name="meu_robo">
 
+  <!-- Primeira versão do modelo, escrita em URDF puro na Prática 02.
+       Registro histórico: os launches atuais usam meu_robo.urdf.xacro,
+       que acrescenta sensores, ruídos e o plugin de tração. -->
+
   <!-- Link de referência para evitar alertas KDL -->
   <link name="base_footprint"/>
 

@@ -2,13 +2,18 @@
 <robot name="meu_robo" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
   <!-- ============================================================
-       ARGUMENTOS / PROPRIEDADES
-       noise_scale      : multiplica o ruido de IMU/GPS/camera (pratica 05.1)
-       lidar_noise_scale: multiplica so o ruido do Lidar 2D (pratica 05.2)
-       odom_noise       : vies nas rodas (1.0 = sem vies; >1 exagera diametro)
-       publish_odom_tf  : se false, outro no publica o TF odom->base (GT ou EKF)
-       use_camera       : se false, remove a camera (alivia o Gazebo no galpao)
-       Ex.: ros2 launch ... lidar_noise_scale:=5.0 odom_noise:=1.08
+       Robô diferencial das práticas de Robótica, com câmera, lidar 2D,
+       IMU e GPS. Os argumentos permitem reproduzir os cenários de
+       incerteza das práticas e da tarefa final:
+
+       noise_scale       multiplica o ruído de IMU, GPS e câmera (Prática 05.1)
+       lidar_noise_scale multiplica apenas o ruído do lidar 2D (Prática 05.2)
+       odom_noise        viés nas rodas (1.0 = sem viés; > 1 superestima o diâmetro)
+       publish_odom_tf   se false, outro nó publica a TF odom -> base (GT ou EKF)
+       odometry_topic    tópico da odometria das rodas
+       use_camera        se false, remove a câmera (alivia o Gazebo no galpão)
+
+       Exemplo: ros2 launch ... lidar_noise_scale:=5.0 odom_noise:=1.08
        ============================================================ -->
   <xacro:arg name="noise_scale" default="1.0"/>
   <xacro:arg name="lidar_noise_scale" default="1.0"/>
@@ -20,14 +25,14 @@
   <xacro:property name="lidar_ns" value="$(arg lidar_noise_scale)"/>
   <xacro:property name="odom_ns" value="$(arg odom_noise)"/>
 
-  <!-- Desvios-padrao nominais (escala 1.0) -->
+  <!-- Desvios-padrão nominais (escala 1.0) -->
   <xacro:property name="imu_gyro_std"  value="0.01"/>   <!-- rad/s -->
   <xacro:property name="imu_accel_std" value="0.10"/>   <!-- m/s^2 -->
   <xacro:property name="gps_h_std"     value="0.05"/>   <!-- m (horizontal, tipo RTK) -->
   <xacro:property name="gps_v_std"     value="0.10"/>   <!-- m (vertical) -->
   <xacro:property name="gps_vel_std"   value="0.05"/>   <!-- m/s -->
   <xacro:property name="lidar_std"     value="0.02"/>   <!-- m -->
-  <xacro:property name="camera_std"    value="0.02"/>   <!-- intensidade [0,1] -->
+  <xacro:property name="camera_std"    value="0.02"/>   <!-- intensidade, em [0, 1] -->
 
   <!-- MATERIAIS (RViz) -->
   <material name="blue"><color rgba="0 0 0.8 1"/></material>
@@ -37,7 +42,7 @@
   <material name="orange"><color rgba="1 0.5 0 1"/></material>
   <material name="green"><color rgba="0 0.8 0 1"/></material>
 
-  <!-- BASE FOOTPRINT (Referência de solo) -->
+  <!-- BASE FOOTPRINT: referência no solo, sob o eixo das rodas -->
   <link name="base_footprint"/>
 
   <joint name="base_footprint_joint" type="fixed">
@@ -46,7 +51,7 @@
     <origin xyz="0 0 0.1" rpy="0 0 0"/>
   </joint>
 
-  <!-- CHASSI (BASE LINK) -->
+  <!-- CHASSI (base_link) -->
   <link name="base_link">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -62,7 +67,8 @@
       </geometry>
     </collision>
     <inertial>
-      <!-- CoM atras do eixo das rodas (x=0) para nao empinar ao frear -->
+      <!-- Centro de massa atrás do eixo das rodas (x = 0), para o robô não
+           empinar ao frear -->
       <origin xyz="-0.10 0 -0.02" rpy="0 0 0"/>
       <mass value="5.0"/>
       <inertia ixx="0.046" ixy="0.0" ixz="0.0" iyy="0.113" iyz="0.0" izz="0.141"/>
@@ -143,7 +149,7 @@
     <material>Gazebo/Black</material>
   </gazebo>
 
-  <!-- RODA BOBA / CASTER WHEEL (Deslizante sem atrito para nao empinar) -->
+  <!-- RODA BOBA (caster): esfera deslizante sem atrito, que apoia a traseira -->
   <joint name="caster_wheel_joint" type="fixed">
     <parent link="base_link"/>
     <child link="caster_wheel"/>
@@ -178,13 +184,13 @@
   </gazebo>
 
   <!-- ==================== SENSORES (PRÁTICA 04) ====================
-       Observacao: o Gazebo "funde" links ligados por juntas fixas ao link
-       raiz (base_footprint). Por isso cada plugin define <frame_name>
+       Observação: o Gazebo funde ao link raiz (base_footprint) os links
+       ligados por juntas fixas. Por isso cada plugin define <frame_name>
        explicitamente, para que o header.frame_id das mensagens aponte para
-       o link do sensor (necessario para a arvore TF e para o RViz).
+       o link do sensor, como esperam a árvore de TF e o RViz.
        =============================================================== -->
 
-  <!-- 1. CAMERA RGB FRONTAL (opcional: use_camera) -->
+  <!-- 1. CÂMERA RGB FRONTAL (opcional: use_camera) -->
   <xacro:if value="$(arg use_camera)">
   <joint name="camera_joint" type="fixed">
     <parent link="base_link"/>
@@ -206,7 +212,7 @@
     </inertial>
   </link>
 
-  <!-- Frame optico (convencao ROS: z para frente, x para a direita, y para baixo) -->
+  <!-- Frame óptico (convenção ROS: z para a frente, x para a direita, y para baixo) -->
   <joint name="camera_optical_joint" type="fixed">
     <parent link="camera_link"/>
     <child link="camera_link_optical"/>
@@ -242,11 +248,12 @@
   </gazebo>
   </xacro:if>
 
-  <!-- 2. LIDAR 2D 360deg (LaserScan para slam_toolbox; PointCloud opcional) -->
+  <!-- 2. LIDAR 2D de 360 graus (LaserScan para o slam_toolbox, o AMCL e os costmaps) -->
   <joint name="lidar_joint" type="fixed">
     <parent link="base_link"/>
     <child link="lidar_link"/>
-    <!-- Acima do chassi (altura 0.15) para o scan 360 nao bater no proprio corpo -->
+    <!-- Acima do chassi (altura 0,15 m), para a varredura de 360 graus não
+         atingir o próprio corpo do robô -->
     <origin xyz="0.0 0 0.22" rpy="0 0 0"/>
   </joint>
 
@@ -296,7 +303,7 @@
     </sensor>
   </gazebo>
 
-  <!-- 3. IMU (orientacao, velocidade angular, aceleracao linear) -->
+  <!-- 3. IMU (orientação, velocidade angular e aceleração linear) -->
   <joint name="imu_joint" type="fixed">
     <parent link="base_link"/>
     <child link="imu_link"/>
@@ -389,9 +396,11 @@
   </gazebo>
 
   <!-- PLUGIN DE TRAÇÃO DIFERENCIAL
-       odom_noise > 1.0 introduz vies (diametro "acreditado" maior que o real),
-       gerando drift de dead reckoning para o Exercicio 2.2 da pratica 05.2.
-       publish_odom_tf:=false quando a odometria vem do ground truth. -->
+       odom_noise > 1.0 introduz um viés: o plugin "acredita" em um diâmetro
+       de roda maior que o real e a odometria acumula deriva, como pedem o
+       Exercício 2.2 da Prática 05.2 e a tarefa final.
+       publish_odom_tf:=false quando a TF odom -> base vem de outro nó
+       (gt_odom_node nas práticas de SLAM, EKF na tarefa final). -->
   <gazebo>
     <plugin name="diff_drive_controller" filename="libgazebo_ros_diff_drive.so">
       <update_rate>50</update_rate>
@@ -402,8 +411,8 @@
       <max_wheel_torque>20</max_wheel_torque>
       <command_topic>cmd_vel</command_topic>
       <odometry_topic>$(arg odometry_topic)</odometry_topic>
-      <!-- 0 = encoder (dead reckoning). O padrao do plugin (1) publica a pose
-           real do Gazebo, e o vies de wheel_diameter nao apareceria. -->
+      <!-- 0 = encoder (dead reckoning). O padrão do plugin (1) publica a pose
+           real do Gazebo, e o viés de wheel_diameter não apareceria. -->
       <odometry_source>0</odometry_source>
       <odometry_frame>odom</odometry_frame>
       <robot_base_frame>base_footprint</robot_base_frame>

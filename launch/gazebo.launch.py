@@ -1,15 +1,15 @@
-"""
-Simulacao do robo no Gazebo Classic (Praticas 04-05).
+"""Simulação do robô no Gazebo Classic (Práticas 04 e 05).
 
-Sobe o Gazebo, os sensores, o sensor_prep_node (GPS -> /odometry/gps) e o
-EKF do robot_localization (/odometry/filtered).
+Abre um Gazebo próprio com o mundo de testes, insere o robô e sobe a cadeia
+de estimação de estados: o sensor_prep_node (GPS -> /odometry/gps e IMU com
+covariância) e o EKF do robot_localization (/odometry/filtered).
 
 Argumentos:
-  noise_scale  : multiplicador do ruido de TODOS os sensores (padrao 1.0)
-  world        : arquivo .world (padrao: worlds/sensores.world)
-  rviz         : abre o RViz2 com config de sensores (padrao false)
-  plotjuggler  : abre o PlotJuggler (padrao false)
-  gui          : abre o cliente grafico do Gazebo (padrao true)
+  noise_scale  multiplicador do ruído de todos os sensores (padrão 1.0)
+  world        arquivo .world (padrão: worlds/sensores.world)
+  rviz         abre o RViz2 com a configuração de sensores (padrão false)
+  plotjuggler  abre o PlotJuggler com o layout da prática (padrão false)
+  gui          abre o cliente gráfico do Gazebo (padrão true)
 
 Exemplos:
   ros2 launch meu_robo_description gazebo.launch.py
@@ -57,7 +57,8 @@ def generate_launch_description():
                               description='Abrir gzclient'),
     ]
 
-    # xacro processado em tempo de launch para aceitar noise_scale
+    # O xacro é processado durante o launch para que noise_scale chegue
+    # aos plugins dos sensores.
     robot_description = ParameterValue(
         Command([
             PathJoinSubstitution([FindExecutable(name='xacro')]), ' ',
@@ -89,6 +90,8 @@ def generate_launch_description():
         condition=IfCondition(gui),
     )
 
+    # O nome do modelo (meu_robo) é o mesmo usado pelos nós que leem a pose
+    # verdadeira em /gazebo/model_states.
     spawn_entity = Node(
         package='gazebo_ros',
         executable='spawn_entity.py',
@@ -106,12 +109,13 @@ def generate_launch_description():
         condition=IfCondition(use_rviz),
     )
 
-    # PlotJuggler ja com layout (IMU, GPS, trajetoria em 8) e streaming ROS 2 ativo
+    # PlotJuggler já com o layout da prática (IMU, GPS, trajetória em oito) e
+    # com a assinatura de tópicos ROS 2 ativa.
     plotjuggler = Node(
         package='plotjuggler',
         executable='plotjuggler',
-        # Nome do plugin (nao o .so). Sem isso o PlotJuggler abre sem
-        # streaming e os graficos ficam estaticos.
+        # O argumento é o nome do plugin, não o arquivo .so. Sem ele o
+        # PlotJuggler abre sem streaming e os gráficos ficam parados.
         arguments=['--nosplash', '--layout', plotjuggler_layout,
                    '--start_streamer', 'ROS2 Topic Subscriber',
                    '--buffer_size', '120'],
@@ -119,7 +123,7 @@ def generate_launch_description():
         condition=IfCondition(use_plotjuggler),
     )
 
-    # GPS lat/lon -> /odometry/gps  +  IMU com covariancia -> /imu/data_cov
+    # GPS (lat/lon) -> /odometry/gps e IMU com covariância -> /imu/data_cov.
     sensor_prep = Node(
         package='meu_robo_description',
         executable='sensor_prep_node',
@@ -131,7 +135,7 @@ def generate_launch_description():
         }],
     )
 
-    # Filtro de Kalman (robot_localization) -> /odometry/filtered
+    # Filtro de Kalman estendido (robot_localization) -> /odometry/filtered.
     ekf = Node(
         package='robot_localization',
         executable='ekf_node',
@@ -141,8 +145,9 @@ def generate_launch_description():
     )
 
     return LaunchDescription(declare_args + [
-        # Evita o Gazebo tentar consultar o banco de modelos online na
-        # inicializacao (demora/trava sem internet; os modelos sao locais).
+        # Impede o Gazebo de consultar o banco de modelos on-line na
+        # inicialização, o que atrasa ou trava sem internet; os modelos
+        # usados aqui são todos locais.
         SetEnvironmentVariable('GAZEBO_MODEL_DATABASE_URI', ''),
         node_robot_state_publisher,
         gzserver,

@@ -1,16 +1,15 @@
-"""
-Inicia o seguidor de trajetoria em 8 (Pratica 05, Exercicio 2.1).
+"""Seguidor de trajetória em oito (Prática 05, Exercício 2.1).
 
-O controle usa, por padrao, o estado do filtro de Kalman
-(/odometry/filtered). Requer o gazebo.launch.py ja em execucao
-(com sensor_prep + EKF).
+Por padrão, o controle usa o estado estimado pelo filtro de Kalman
+(/odometry/filtered). O gazebo.launch.py precisa estar em execução, com o
+sensor_prep_node e o EKF.
 
 Argumentos:
-  pose_source : ekf     -> /odometry/filtered   [padrao]
-                sensors -> IMU + GPS (pratica 04)
-                odom    -> /odom
-  use_sensors : legado; false forca pose_source:=odom
-  params_file : YAML de parametros (padrao config/trajectory_eight.yaml)
+  pose_source  ekf     -> /odometry/filtered   (padrão)
+               sensors -> IMU + GPS (Prática 04)
+               odom    -> /odom
+  use_sensors  herdado da Prática 04; false equivale a pose_source:=odom
+  params_file  YAML de parâmetros (padrão: config/trajectory_eight.yaml)
 
 Exemplos:
   ros2 launch meu_robo_description trajectory_eight.launch.py

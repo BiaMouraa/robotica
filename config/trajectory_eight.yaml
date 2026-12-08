@@ -1,11 +1,12 @@
+# Parâmetros do seguidor de trajetória em oito (Práticas 04 e 05).
 trajectory_eight_node:
   ros__parameters:
-    # Trajetoria: x = A sin(wt), y = (B/2) sin(2wt)   (periodo = 2*pi/omega ~ 21 s)
+    # Trajetória: x = A sin(wt), y = (B/2) sin(2wt)   (período = 2*pi/omega ~ 21 s)
     A: 1.0
     B: 2.0
     omega: 0.3
 
-    # Controle (feedforward + realimentacao proporcional em um ponto a frente)
+    # Controle: alimentação direta + realimentação proporcional em um ponto à frente.
     kff: 1.0
     use_feedback: true
     kp_x: 2.0
@@ -16,20 +17,21 @@ trajectory_eight_node:
     control_rate: 20.0
 
     # Fonte de pose para o controle:
-    #   ekf     = /odometry/filtered  (filtro de Kalman, pratica 05)
-    #   sensors = IMU + GPS com EMA   (pratica 04)
+    #   ekf     = /odometry/filtered  (filtro de Kalman, Prática 05)
+    #   sensors = IMU + GPS com média móvel exponencial (Prática 04)
     #   odom    = /odom
     pose_source: ekf
     use_sensors: true
     start_delay: 3.0
     gps_origin_samples: 10
 
-    # Gazebo 11 publica lat/lon com Leste e Norte invertidos (bug conhecido).
+    # O Gazebo 11 publica lat/lon com Leste e Norte invertidos (problema conhecido).
     gps_x_sign: -1.0
     gps_y_sign: -1.0
 
+    # Posição da antena em relação à base (m).
     gps_offset_x: -0.15
     gps_offset_y: 0.0
 
-    # Usado apenas se pose_source:=sensors
+    # Usado apenas com pose_source:=sensors.
     gps_filter_alpha: 0.6

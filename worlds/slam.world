@@ -26,7 +26,7 @@
       <real_time_update_rate>1000</real_time_update_rate>
     </physics>
 
-    <!-- Sala retangular com corredor e cantos distintos (cenario simples SLAM) -->
+    <!-- Sala retangular com corredor e cantos distintos (cenário simples de SLAM) -->
     <!-- Parede norte -->
     <model name="wall_n">
       <static>true</static>
@@ -68,7 +68,7 @@
       </link>
     </model>
 
-    <!-- Divisor interno (forma L) para loop closure -->
+    <!-- Divisória interna em L, que cria um laço para o fechamento de laço (loop closure) -->
     <model name="divider_1">
       <static>true</static>
       <pose>0 1.5 0.6 0 0 0</pose>
@@ -88,7 +88,7 @@
       </link>
     </model>
 
-    <!-- Marcos geometricos distintos -->
+    <!-- Marcos geométricos distintos, que ajudam o casamento de varreduras -->
     <model name="pillar_red">
       <static>true</static>
       <pose>-3.0 3.0 0.6 0 0 0</pose>

@@ -1,3 +1,6 @@
+# Ganhos do controlador de pose ponto a ponto (Prática 03).
+# Uso: ros2 run meu_robo_description pose_control_node --ros-args \
+#        --params-file config/pose_control.yaml
 pose_control_node:
   ros__parameters:
     kp_linear: 0.5

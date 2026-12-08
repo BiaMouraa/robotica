@@ -1,10 +1,10 @@
-"""
-Simulacao Gazebo para Pratica 05.2 (SLAM) — sem GPS/EKF (so dead reckoning).
+"""Simulação no Gazebo para a Prática 05.2 (SLAM), sem GPS nem EKF.
 
-Cenarios (Exercicio 2.2):
-  scenario:=gt           Lidar sem ruido + odometria ground truth
-  scenario:=lidar_noise  Lidar com ruido + odometria ground truth
-  scenario:=both_noise   Lidar com ruido + odometria das rodas com vies
+A odometria vem apenas das rodas (dead reckoning) ou, nos cenários sem
+ruído, da pose verdadeira do Gazebo. Os três cenários do Exercício 2.2:
+  scenario:=gt           Lidar sem ruído + odometria perfeita (ground truth)
+  scenario:=lidar_noise  Lidar com ruído + odometria perfeita
+  scenario:=both_noise   Lidar com ruído + odometria das rodas com viés
 
 Exemplos:
   ros2 launch meu_robo_description slam_sim.launch.py scenario:=gt
@@ -29,6 +29,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def _configure(context, *args, **kwargs):
+    """Monta o robô e o Gazebo de acordo com o cenário escolhido."""
     pkg = get_package_share_directory('meu_robo_description')
     pkg_gazebo_ros = get_package_share_directory('gazebo_ros')
 
@@ -39,7 +40,8 @@ def _configure(context, *args, **kwargs):
     if not world:
         world = os.path.join(pkg, 'worlds', 'slam.world')
 
-    # Defaults por cenario
+    # Valores de cada cenário. Os argumentos lidar_noise_scale e odom_noise
+    # só são considerados nos cenários em que o respectivo ruído existe.
     if scenario == 'gt':
         lidar_noise = '0.0'
         odom_noise = '1.0'
@@ -56,6 +58,8 @@ def _configure(context, *args, **kwargs):
         raise RuntimeError(
             f"scenario invalido: {scenario}. Use gt | lidar_noise | both_noise")
 
+    # Com odometria perfeita, o plugin das rodas publica em outro tópico e
+    # não publica TF; quem assume /odom e a TF é o gt_odom_node.
     use_gt = odom_source == 'groundtruth'
     publish_odom_tf = 'false' if use_gt else 'true'
     odometry_topic = 'odom_wheels' if use_gt else 'odom'

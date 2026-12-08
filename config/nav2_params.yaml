@@ -1,21 +1,25 @@
-# Nav2 (ROS 2 Humble) para o meu_robo no galpao do warehouse_task_challenge.
+# Nav2 (ROS 2 Humble) para o meu_robo no galpão do warehouse_task_challenge.
 #
-# Base: nav2_bringup/params/nav2_params.yaml (Humble), ajustado para:
-#   * frames do robo: base_footprint, odom (EKF de config/ekf_galpao.yaml) e map (AMCL)
-#   * contorno retangular do robo (chassi 0,50 x 0,30 m; rodas ate y = +-0,20 m)
-#   * odometria fundida em /odometry/filtered
-#   * lidar 2D de 360 graus em /scan, alcance 0,12-12 m
-#   * avaliador do desafio: chegada confirmada a 0,65 m da estacao (pose real),
-#     sem exigir orientacao final
+# Ponto de partida: nav2_bringup/params/nav2_params.yaml do Humble, com os
+# seguintes ajustes:
+#   * frames do robô: base_footprint, odom (EKF de config/ekf_galpao.yaml) e
+#     map (AMCL);
+#   * contorno retangular do robô (chassi de 0,50 x 0,30 m; rodas até
+#     y = +-0,20 m);
+#   * odometria fundida em /odometry/filtered;
+#   * lidar 2D de 360 graus em /scan, com alcance de 0,12 a 12 m;
+#   * regras do avaliador: chegada confirmada a 0,65 m da estação, medida
+#     pela pose real, sem exigência de orientação final.
 #
-# Usado por launch/nav2_galpao.launch.py (o use_sim_time e o mapa sao
+# Usado por launch/nav2_galpao.launch.py (o use_sim_time e o mapa são
 # reescritos pelo nav2_bringup).
 
 amcl:
   ros__parameters:
     use_sim_time: True
-    # Ruido do modelo de movimento. alpha3 (translacao por translacao) maior
-    # por causa do vies de diametro das rodas (odom_noise).
+    # Ruído do modelo de movimento. O alpha3 (erro de translação causado pela
+    # própria translação) é maior por causa do viés no diâmetro das rodas
+    # (odom_noise), que faz a odometria superestimar as distâncias.
     alpha1: 0.2
     alpha2: 0.2
     alpha3: 0.3
@@ -38,7 +42,8 @@ amcl:
     odom_frame_id: "odom"
     pf_err: 0.05
     pf_z: 0.99
-    # 0.0 = sem particulas aleatorias. Para recuperar de "sequestro", teste
+    # 0.0 = sem injeção de partículas aleatórias, já que a pose inicial é
+    # conhecida. Para recuperar o robô de um "sequestro", teste
     # recovery_alpha_slow: 0.001 e recovery_alpha_fast: 0.1.
     recovery_alpha_fast: 0.0
     recovery_alpha_slow: 0.0
@@ -55,8 +60,9 @@ amcl:
     z_rand: 0.5
     z_short: 0.05
     scan_topic: scan
-    # O robo nasce em HOME (0, 0) virado para +x, e o mapa foi criado a partir
-    # dessa pose: a pose inicial e conhecida, sem clicar no RViz.
+    # O robô nasce em HOME (0, 0) voltado para +x, e o mapa foi construído a
+    # partir dessa pose; logo, a pose inicial é conhecida e não é preciso
+    # informá-la manualmente no RViz.
     set_initial_pose: true
     initial_pose:
       x: 0.0
@@ -73,7 +79,7 @@ bt_navigator:
     bt_loop_duration: 10
     default_server_timeout: 20
     wait_for_service_timeout: 1000
-    # Arvores padrao do Nav2 (replanejamento a 1 Hz + recuperacoes):
+    # Árvore padrão do Nav2 (replanejamento a 1 Hz e comportamentos de recuperação):
     # nav2_bt_navigator/navigate_to_pose_w_replanning_and_recovery.xml
     plugin_lib_names:
       - nav2_compute_path_to_pose_action_bt_node
@@ -148,15 +154,16 @@ controller_server:
       plugin: "nav2_controller::SimpleProgressChecker"
       required_movement_radius: 0.5
       movement_time_allowance: 10.0
-    # xy bem abaixo dos 0,65 m do avaliador, com folga para o erro de
-    # localizacao. yaw > pi: a orientacao final nao importa para o desafio e
-    # girar no lugar ao chegar so gasta tempo.
+    # Tolerância em xy bem abaixo dos 0,65 m do avaliador, com folga para o
+    # erro de localização. Tolerância de yaw maior que pi: a orientação final
+    # não importa para o desafio, e girar no lugar ao chegar só gastaria tempo.
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
       xy_goal_tolerance: 0.2
       yaw_goal_tolerance: 3.2
-    # DWB: desvia localmente dos obstaculos moveis vistos pelo lidar.
+    # DWB: segue o caminho global e desvia localmente dos obstáculos móveis
+    # percebidos pelo lidar.
     FollowPath:
       plugin: "dwb_core::DWBLocalPlanner"
       debug_trajectory_details: False
@@ -197,8 +204,8 @@ controller_server:
       RotateToGoal.slowing_factor: 5.0
       RotateToGoal.lookahead_time: -1.0
 
-# Contorno do robo (base_footprint no eixo das rodas): x de -0,26 a 0,27
-# (chassi + camera), y de -0,21 a 0,21 (rodas). Raio circunscrito ~0,34 m.
+# Contorno do robô (base_footprint sobre o eixo das rodas): x de -0,26 a 0,27
+# (chassi e câmera) e y de -0,21 a 0,21 (rodas). Raio circunscrito ~0,34 m.
 local_costmap:
   local_costmap:
     ros__parameters:
@@ -271,7 +278,7 @@ global_costmap:
 map_server:
   ros__parameters:
     use_sim_time: True
-    # Reescrito pelo argumento "map" do launch.
+    # Substituído pelo argumento "map" do launch.
     yaml_filename: ""
 
 map_saver:
@@ -287,8 +294,8 @@ planner_server:
     expected_planner_frequency: 20.0
     use_sim_time: True
     planner_plugins: ["GridBased"]
-    # tolerance: se a estacao cair na area inflada perto de uma estante, o
-    # planejador aceita o ponto livre mais proximo dentro de 0,5 m.
+    # tolerance: se a estação cair na área inflada perto de uma estante, o
+    # planejador aceita o ponto livre mais próximo dentro de 0,5 m.
     GridBased:
       plugin: "nav2_navfn_planner/NavfnPlanner"
       tolerance: 0.5
@@ -341,7 +348,8 @@ waypoint_follower:
       enabled: True
       waypoint_pause_duration: 200
 
-# Limita o /cmd_vel final (o controller publica em cmd_vel_nav).
+# Limita o /cmd_vel final (o controlador publica em cmd_vel_nav e o
+# velocity_smoother repassa o comando suavizado em /cmd_vel).
 velocity_smoother:
   ros__parameters:
     use_sim_time: True

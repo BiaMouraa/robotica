@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""
-Publica odometria ground truth a partir de /gazebo/model_states
-(Pratica 05.2 - cenarios sem ruido / odometria perfeita).
+"""Odometria perfeita (ground truth) a partir do Gazebo (Prática 05.2).
 
-Saidas:
-  /odom                  nav_msgs/Odometry
-  TF odom -> base_footprint
+Nos cenários de SLAM sem ruído, a odometria das rodas é substituída pela pose
+verdadeira do modelo, lida em /gazebo/model_states. A primeira pose recebida
+vira a origem do frame odom, de modo que o comportamento é o mesmo de uma
+odometria comum, só que sem deriva.
+
+Saídas:
+  /odom                    nav_msgs/Odometry
+  TF odom -> base_footprint (desligável pelo parâmetro publish_tf)
 """
 import math
 
@@ -20,12 +23,15 @@ from tf2_ros import TransformBroadcaster
 
 
 def yaw_from_quaternion(q):
+    """Ângulo de guinada (yaw) de um quatérnio, em radianos."""
     siny_cosp = 2.0 * (q.w * q.z + q.x * q.y)
     cosy_cosp = 1.0 - 2.0 * (q.y * q.y + q.z * q.z)
     return math.atan2(siny_cosp, cosy_cosp)
 
 
 class GtOdomNode(Node):
+    """Converte a pose verdadeira do Gazebo em odometria e TF."""
+
     def __init__(self):
         super().__init__('gt_odom_node')
         self.declare_parameter('robot_model_name', 'meu_robo')
@@ -42,6 +48,7 @@ class GtOdomNode(Node):
         self.last_pose = None
         self.last_time = None
 
+        # O Gazebo publica model_states como best effort.
         qos = QoSProfile(
             depth=10,
             reliability=ReliabilityPolicy.BEST_EFFORT,
@@ -56,6 +63,7 @@ class GtOdomNode(Node):
             f'-> /odom + TF {self.odom_frame}->{self.base_frame}')
 
     def callback(self, msg: ModelStates):
+        """Publica a odometria a cada atualização de estado do Gazebo."""
         if self.robot_model_name not in msg.name:
             return
         i = msg.name.index(self.robot_model_name)
@@ -71,11 +79,14 @@ class GtOdomNode(Node):
         yaw = yaw_from_quaternion(pose.orientation)
         x = pose.position.x - self.origin[0]
         y = pose.position.y - self.origin[1]
-        # yaw absoluto (mesmo frame do Gazebo / ENU) — suficiente para SLAM planar
+        # A posição é relativa à origem, mas o yaw é mantido absoluto (frame
+        # do Gazebo, ENU). Para um SLAM planar com o robô partindo de yaw 0,
+        # isso é equivalente e evita acumular erro de arredondamento.
         qz = math.sin(yaw * 0.5)
         qw = math.cos(yaw * 0.5)
 
-        # Velocidade no frame do corpo
+        # O Gazebo informa a velocidade no frame do mundo; a odometria a
+        # espera no frame do corpo, daí a rotação pelo yaw.
         c, s = math.cos(yaw), math.sin(yaw)
         vx = c * twist_world.linear.x + s * twist_world.linear.y
         vy = -s * twist_world.linear.x + c * twist_world.linear.y
@@ -91,7 +102,7 @@ class GtOdomNode(Node):
         odom.twist.twist.linear.x = vx
         odom.twist.twist.linear.y = vy
         odom.twist.twist.angular.z = twist_world.angular.z
-        # Covariancia pequena = "tudo groundtruth"
+        # Covariância mínima: a medida é exata por construção.
         for idx in (0, 7, 14, 21, 28, 35):
             odom.pose.covariance[idx] = 1e-6
             odom.twist.covariance[idx] = 1e-6

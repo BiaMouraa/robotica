@@ -1,12 +1,13 @@
-"""
-SLAM 2D com slam_toolbox (Pratica 05.2).
+"""SLAM 2D com o slam_toolbox (Prática 05.2 e mapeamento do galpão).
 
-Requer slam_sim.launch.py ja em execucao (ou o mesmo ambiente).
+Precisa de um ambiente já em execução que publique /scan e a TF
+odom -> base_footprint: o slam_sim.launch.py nas práticas ou o
+galpao.launch.py na tarefa final.
 
-mode:=mapping       constroi o mapa (Exercicios 2.1 / 2.2)
-mode:=localization  localiza no mapa salvo (Exercicio 3.1 - robo sequestrado)
+mode:=mapping       constrói o mapa (Exercícios 2.1 e 2.2; mapeamento do galpão)
+mode:=localization  localiza o robô em um mapa salvo (Exercício 3.1, robô sequestrado)
 
-Salvar o pose-graph (necessario para mode:=localization):
+Para usar o modo localization, salve antes o pose-graph:
   ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph \\
     "{filename: '/tmp/meu_robo_slam_map'}"
 
@@ -24,6 +25,7 @@ from launch_ros.actions import Node
 
 
 def _configure(context, *args, **kwargs):
+    """Escolhe executável e parâmetros do slam_toolbox conforme o modo."""
     pkg = get_package_share_directory('meu_robo_description')
     mode = LaunchConfiguration('mode').perform(context)
 

@@ -154,6 +154,7 @@ class MissionBehaviour(py_trees.behaviour.Behaviour):
         self.ctx.get_logger().error('[%s] %s' % (self.name, text))
 
     def events_since(self, seq):
+        """Eventos do avaliador recebidos depois do número de sequência `seq`."""
         return self.state.events_after(seq)
 
 
@@ -214,6 +215,7 @@ class StartChallenge(MissionBehaviour):
         return self._sync_with_score(now)
 
     def _call_start(self, now):
+        """Chama /challenge04/start, repetindo a cada 2 s em caso de recusa."""
         if self.start_future is None:
             if now < self.next_try:
                 return Status.RUNNING
@@ -234,6 +236,7 @@ class StartChallenge(MissionBehaviour):
         return Status.RUNNING
 
     def _sync_with_score(self, now):
+        """Estima o início da prova pelo tempo decorrido informado em get_score."""
         # Dá um segundo para o STARTED chegar antes de consultar a pontuação.
         if now - self.start_ok_at < 1.0:
             return Status.RUNNING
@@ -263,6 +266,7 @@ class StartChallenge(MissionBehaviour):
         return Status.RUNNING
 
     def _fill_dynamic_delay(self):
+        """Usa o atraso padrão do evento quando o STARTED não informou o valor."""
         if self.state.dynamic_enabled and self.state.dynamic_delay is None:
             self.state.dynamic_delay = self.ctx.dynamic_event_delay_default
 
@@ -304,6 +308,7 @@ class SubmitPlan(MissionBehaviour):
         return self._wait_answer()
 
     def _fail(self, reason):
+        """Contabiliza uma tentativa frustrada de plano para a fase atual."""
         phase = self.phase or self.state.phase
         self.ctx.plan_failures[phase] = self.ctx.plan_failures.get(phase, 0) + 1
         self.warn('%s (tentativa %d de %d).' % (
@@ -311,6 +316,7 @@ class SubmitPlan(MissionBehaviour):
         return Status.FAILURE
 
     def _fetch_and_submit(self):
+        """Com a resposta do get_task em mãos, planeja e envia submit_plan."""
         if not self.future.done():
             return Status.RUNNING
         response = self.future.result()
@@ -351,6 +357,7 @@ class SubmitPlan(MissionBehaviour):
         return robot
 
     def _wait_answer(self):
+        """Aguarda PLAN_ACCEPTED (ou a recusa) para o plano enviado."""
         for event in self.events_since(self.seq):
             kind = event.get('event')
             if kind == 'PLAN_ACCEPTED' and event.get('phase') == self.phase:
@@ -558,6 +565,7 @@ class GoToStation(MissionBehaviour):
         return Status.RUNNING
 
     def _next_candidate(self):
+        """Envia ao Nav2 o próximo ponto de aproximação da estação."""
         self.candidate_index += 1
         self.nav_succeeded_at = None
         if self.candidate_index >= len(self.candidates):
@@ -740,6 +748,7 @@ class MissionBtNode(Node):
         self.timer = self.create_timer(1.0 / p['tick_rate_hz'], self._tick, clock=steady)
 
     def _declare_parameters(self):
+        """Declara os parâmetros (valores padrão iguais aos de mission_bt.yaml)."""
         defaults = {
             'tick_rate_hz': 10.0,
             'auto_start': True,
@@ -766,6 +775,7 @@ class MissionBtNode(Node):
 
     # --- callbacks dos tópicos do avaliador ----------------------------
     def _on_event(self, msg):
+        """Recebe um evento do avaliador e registra os mais importantes no log."""
         try:
             payload = json.loads(msg.data)
         except ValueError:
@@ -783,12 +793,14 @@ class MissionBtNode(Node):
             self._log_final_score(payload)
 
     def _on_mission(self, msg):
+        """Atualiza o estado com o retrato latched da missão."""
         try:
             self.state.on_mission(json.loads(msg.data))
         except (ValueError, KeyError):
             self.get_logger().warning('Mensagem de missão inválida ignorada.')
 
     def _on_score(self, msg):
+        """Guarda a pontuação parcial publicada pelo avaliador."""
         try:
             self.state.on_score(json.loads(msg.data))
         except ValueError:
@@ -796,17 +808,21 @@ class MissionBtNode(Node):
 
     # --- serviços usados pelos comportamentos --------------------------
     def send_command(self, command):
+        """Publica um comando JSON em /challenge04/commands."""
         msg = String()
         msg.data = json.dumps(command, ensure_ascii=False)
         self.command_pub.publish(msg)
 
     def call_trigger(self, name):
+        """Chama um serviço Trigger do avaliador sem bloquear (devolve o future)."""
         return self.trigger_clients[name].call_async(Trigger.Request())
 
     def services_ready(self):
+        """Indica se os serviços do avaliador já foram descobertos."""
         return all(client.service_is_ready() for client in self.trigger_clients.values())
 
     def commands_ready(self):
+        """Indica se o avaliador já assina o tópico de comandos."""
         return self.command_pub.get_subscription_count() > 0
 
     def nav_ready(self):
@@ -834,6 +850,7 @@ class MissionBtNode(Node):
         return tf.transform.translation.x, tf.transform.translation.y
 
     def send_nav_goal(self, x, y, yaw):
+        """Envia um objetivo ao Nav2 no frame do mapa e devolve o NavGoal."""
         pose = PoseStamped()
         pose.header.frame_id = self.map_frame
         pose.header.stamp = self.get_clock().now().to_msg()
@@ -854,6 +871,7 @@ class MissionBtNode(Node):
 
     # --- laço principal -------------------------------------------------
     def _tick(self):
+        """Avalia a árvore uma vez e registra o progresso a cada 30 s."""
         self.tree.tick()
         root = self.tree.root
         now = time.monotonic()
@@ -872,6 +890,7 @@ class MissionBtNode(Node):
             self.timer.cancel()
 
     def _log_final_score(self, payload):
+        """Mostra no log a pontuação final, componente por componente."""
         score = payload.get('score') or {}
         lines = ['Prova finalizada (%s): %.2f de %.1f pontos.' % (
             payload.get('reason'), score.get('total', 0.0), score.get('maximum', 30.0))]
@@ -881,6 +900,7 @@ class MissionBtNode(Node):
         self.get_logger().info('\n'.join(lines))
 
     def cancel_all_goals(self):
+        """Cancela todos os objetivos do Nav2 ainda em andamento."""
         for goal in self.active_goals:
             if not goal.done:
                 goal.cancel()

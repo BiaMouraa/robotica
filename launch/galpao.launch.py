@@ -1,32 +1,32 @@
-"""
-Tarefa final: insere o robo no galpao do warehouse_task_challenge.
+"""Tarefa final: insere o robô no galpão do warehouse_task_challenge.
 
-Este launch NAO abre o Gazebo. Antes, em outro terminal, suba o desafio:
+Este launch não abre o Gazebo. Antes, em outro terminal, suba o desafio:
 
   ros2 launch warehouse_task_challenge arena.launch.py
 
-e depois o robo:
+e depois o robô:
 
   ros2 launch meu_robo_description galpao.launch.py
 
-Sobe:
-  * robot_state_publisher (URDF via xacro, com os ruidos configurados)
-  * spawn do modelo no Gazebo do desafio, em HOME (0, 0) virado para +x
-  * sensor_prep_node: IMU com ruido e covariancia, vx com sinal das rodas
-  * EKF do robot_localization: publica o TF odom -> base_footprint
-    (o plugin das rodas deixa de publicar esse TF)
+O que sobe:
+  * robot_state_publisher, com o URDF gerado pelo xacro com os ruídos
+    configurados;
+  * o spawn do modelo no Gazebo do desafio, em HOME (0, 0), voltado para +x;
+  * o sensor_prep_node: IMU com ruído e covariância e vx das rodas com sinal;
+  * o EKF do robot_localization, que publica a TF odom -> base_footprint
+    (o plugin das rodas deixa de publicá-la, para não haver dois donos).
 
-O nome do modelo (entity) deve ser igual a challenge.robot_name no
-config/challenge.yaml do warehouse_task_challenge; o avaliador le a pose
-verdadeira por esse nome.
+O nome do modelo (entity) precisa ser igual a challenge.robot_name no
+config/challenge.yaml do warehouse_task_challenge, porque o avaliador lê a
+pose verdadeira do robô por esse nome.
 
-Incertezas (exigidas na entrega final), com os padroes deste launch:
-  noise_scale        ruido de IMU/GPS/camera            (2.0)
-  lidar_noise_scale  ruido do Lidar 2D                  (2.0)
-  odom_noise         vies no diametro das rodas (5%)    (1.05)
+Incertezas exigidas na entrega final, com os padrões deste launch:
+  noise_scale        ruído de IMU, GPS e câmera          (2.0)
+  lidar_noise_scale  ruído do Lidar 2D                   (2.0)
+  odom_noise         viés no diâmetro das rodas (5 %)    (1.05)
 
-Mantenha x=y=yaw=0: assim o frame odom (e o mapa criado a partir dele)
-coincide com o frame world, onde estao as coordenadas das estacoes.
+Mantenha x = y = yaw = 0: assim o frame odom, e o mapa construído a partir
+dele, coincidem com o frame world em que estão as coordenadas das estações.
 
 Exemplos:
   ros2 launch meu_robo_description galpao.launch.py
@@ -58,8 +58,8 @@ def generate_launch_description():
                               description='Nome do modelo no Gazebo (= challenge.robot_name)'),
         DeclareLaunchArgument('x', default_value='0.0', description='Spawn x no frame world'),
         DeclareLaunchArgument('y', default_value='0.0', description='Spawn y no frame world'),
-        # O piso do galpao (GroundB) fica em z ~ 0.034 m: nascer um pouco acima
-        # evita que o robo comece dentro do chao e seja "chutado" pela fisica.
+        # O piso do galpão (GroundB) fica em z ~ 0,034 m. Nascer um pouco acima
+        # evita que o robô comece dentro do chão e seja arremessado pela física.
         DeclareLaunchArgument('z', default_value='0.06', description='Spawn z no frame world'),
         DeclareLaunchArgument('yaw', default_value='0.0', description='Spawn yaw (rad)'),
         DeclareLaunchArgument('noise_scale', default_value='2.0',
@@ -75,7 +75,7 @@ def generate_launch_description():
                               description='Arquivo de configuracao do RViz2'),
     ]
 
-    # publish_odom_tf:=false -> quem publica odom -> base_footprint e o EKF.
+    # publish_odom_tf:=false: quem publica odom -> base_footprint é o EKF.
     robot_description = ParameterValue(
         Command([
             PathJoinSubstitution([FindExecutable(name='xacro')]), ' ',
@@ -96,7 +96,7 @@ def generate_launch_description():
         parameters=[{'robot_description': robot_description, 'use_sim_time': True}],
     )
 
-    # Espera o /spawn_entity do Gazebo aberto pelo arena.launch.py (factory:=true).
+    # Aguarda o serviço /spawn_entity do Gazebo aberto pelo arena.launch.py.
     spawn_entity = Node(
         package='gazebo_ros',
         executable='spawn_entity.py',
@@ -107,7 +107,7 @@ def generate_launch_description():
         output='screen',
     )
 
-    # IMU com ruido -> /imu/data_cov; /odom (encoder) -> /odometry/wheels (vx com sinal)
+    # IMU com ruído -> /imu/data_cov; /odom (encoder) -> /odometry/wheels (vx com sinal).
     sensor_prep = Node(
         package='meu_robo_description',
         executable='sensor_prep_node',
@@ -120,7 +120,7 @@ def generate_launch_description():
         }],
     )
 
-    # EKF local: rodas + IMU -> /odometry/filtered e TF odom -> base_footprint
+    # EKF local: rodas + IMU -> /odometry/filtered e TF odom -> base_footprint.
     ekf = Node(
         package='robot_localization',
         executable='ekf_node',

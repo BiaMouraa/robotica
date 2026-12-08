@@ -1,3 +1,6 @@
+# Sequência de poses (x, y, yaw) usada nos testes do controlador de pose
+# (Prática 03). Registro histórico: nenhum launch atual carrega este arquivo;
+# na tarefa final a missão vem do avaliador (ver config/mission_bt.yaml).
 mission_node:
   ros__parameters:
     waypoints: [

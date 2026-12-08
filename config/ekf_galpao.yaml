@@ -1,8 +1,10 @@
-### EKF local da tarefa final (galpao + Nav2).
-### Funde a velocidade das rodas (/odometry/wheels, vx com sinal, vy = 0) e a
-### IMU (/imu/data_cov: yaw e velocidade angular) e PUBLICA o TF
-### odom -> base_footprint. Sem GPS: no galpao a correcao absoluta da posicao
-### deve vir da localizacao no mapa (AMCL ou slam_toolbox: TF map -> odom).
+# EKF local da tarefa final (galpão + Nav2).
+#
+# Funde a velocidade das rodas (/odometry/wheels, vx com sinal e vy = 0) e a
+# IMU (/imu/data_cov: yaw e velocidade angular) e publica a TF
+# odom -> base_footprint. O GPS fica de fora: dentro do galpão a correção
+# absoluta da posição vem da localização no mapa (AMCL na navegação ou
+# slam_toolbox no mapeamento), que publica a TF map -> odom.
 ekf_filter_node:
   ros__parameters:
     frequency: 30.0
@@ -21,8 +23,8 @@ ekf_filter_node:
     base_link_frame: base_footprint
     world_frame: odom
 
-    # Rodas (sensor_prep_node): so velocidades. vy = 0 impoe a restricao
-    # nao holonomica do robo diferencial.
+    # Rodas (sensor_prep_node): só as velocidades. Informar vy = 0 impõe ao
+    # filtro a restrição não holonômica do robô diferencial.
     odom0: /odometry/wheels
     odom0_config: [false, false, false,
                    false, false, false,
@@ -34,9 +36,9 @@ ekf_filter_node:
     odom0_differential: false
     odom0_relative: false
 
-    # IMU com covariancia (sensor_prep_node): yaw absoluto + velocidade angular.
-    # O yaw e relativo ao frame world do Gazebo; como o robo nasce em yaw = 0,
-    # odom fica alinhado com world.
+    # IMU com covariância (sensor_prep_node): yaw absoluto e velocidade angular.
+    # O yaw é medido em relação ao frame world do Gazebo; como o robô nasce
+    # com yaw = 0, o frame odom fica alinhado com world.
     imu0: /imu/data_cov
     imu0_config: [false, false, false,
                   false, false, true,
@@ -48,7 +50,12 @@ ekf_filter_node:
     imu0_differential: false
     imu0_relative: false
 
+    # Sem o modelo de controle: o Nav2 já suaviza o comando e as rodas
+    # chegam a 30 Hz, frequentes o bastante para a predição.
     use_control: false
+
+    # Ruído de processo (ordem: x, y, z, roll, pitch, yaw, vx, vy, vz,
+    # vroll, vpitch, vyaw, ax, ay, az), o mesmo da Prática 05.
 
     process_noise_covariance: [0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                                0.0, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
@@ -66,7 +73,7 @@ ekf_filter_node:
                                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01, 0.0,
                                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.015]
 
-    # O robo nasce na origem do odom: incerteza inicial pequena em x, y.
+    # O robô nasce exatamente na origem do odom: incerteza inicial pequena em x e y.
     initial_estimate_covariance: [0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                                   0.0, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                                   0.0, 0.0, 1e-06, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,

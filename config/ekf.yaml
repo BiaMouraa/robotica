@@ -1,6 +1,9 @@
-### EKF do robot_localization (Pratica 05)
-### Funde GPS (posicao XY) + IMU (yaw e velocidade angular) + rodas (vx) e publica
-### /odometry/filtered. Nao publica TF para nao conflitar com o diff_drive.
+# EKF do robot_localization usado nas Práticas 04 e 05 (gazebo.launch.py).
+#
+# Funde o GPS (posição XY), a IMU (yaw e velocidade angular) e as rodas (vx)
+# e publica /odometry/filtered. Não publica TF, porque nessas práticas a TF
+# odom -> base_footprint ainda vem do plugin diff_drive; dois publicadores da
+# mesma transformação deixariam a árvore de TF inconsistente.
 ekf_filter_node:
   ros__parameters:
     frequency: 50.0
@@ -19,7 +22,7 @@ ekf_filter_node:
     base_link_frame: base_footprint
     world_frame: odom
 
-    # GPS convertido para XY local (sensor_prep_node)
+    # GPS convertido para XY local pelo sensor_prep_node: entra só a posição.
     odom0: /odometry/gps
     odom0_config: [true,  true,  false,
                    false, false, false,
@@ -31,7 +34,7 @@ ekf_filter_node:
     odom0_differential: false
     odom0_relative: false
 
-    # Velocidade das rodas (sensor_prep_node): so vx e vy
+    # Velocidade das rodas (sensor_prep_node): apenas vx e vy, com vy = 0.
     odom1: /odometry/wheels
     odom1_config: [false, false, false,
                    false, false, false,
@@ -42,7 +45,7 @@ ekf_filter_node:
     odom1_differential: false
     odom1_relative: false
 
-    # IMU com covariancia (sensor_prep_node)
+    # IMU com covariância (sensor_prep_node): yaw e velocidade angular.
     imu0: /imu/data_cov
     imu0_config: [false, false, false,
                   false, false, true,
@@ -55,7 +58,8 @@ ekf_filter_node:
     imu0_queue_size: 10
     imu0_remove_gravitational_acceleration: true
 
-    # cmd_vel ajuda o modelo de predicao entre medicoes de GPS (10 Hz)
+    # O comando em /cmd_vel alimenta o modelo de predição entre as medidas
+    # do GPS, que chegam a apenas 10 Hz.
     use_control: true
     stamped_control: false
     control_timeout: 0.25
@@ -65,6 +69,8 @@ ekf_filter_node:
     acceleration_gains: [0.8, 0.0, 0.0, 0.0, 0.0, 0.9]
     deceleration_gains: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
 
+    # Ruído de processo (ordem: x, y, z, roll, pitch, yaw, vx, vy, vz,
+    # vroll, vpitch, vyaw, ax, ay, az).
     process_noise_covariance: [0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                                0.0, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                                0.0, 0.0, 0.06, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
@@ -81,7 +87,8 @@ ekf_filter_node:
                                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01, 0.0,
                                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.015]
 
-    # Covariancia inicial grande em x, y, yaw: o filtro converge nas primeiras medicoes
+    # Covariância inicial grande em x, y e yaw: o filtro converge com as
+    # primeiras medidas do GPS e da IMU.
     initial_estimate_covariance: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                                   0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                                   0.0, 0.0, 1e-6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,

@@ -1,3 +1,6 @@
+# slam_toolbox em modo de localização (Prática 05.2, Exercício 3.1: robô
+# sequestrado). Usa os mesmos parâmetros do mapeamento, mas carrega um
+# pose-graph salvo e apenas localiza o robô nele.
 slam_toolbox:
   ros__parameters:
     solver_plugin: solver_plugins::CeresSolver
@@ -14,7 +17,7 @@ slam_toolbox:
     use_map_saver: true
     mode: localization
 
-    # Carregar o mapa salvo apos o mapeamento (Exercicio 3.1)
+    # Pose-graph salvo ao fim do mapeamento (serviço serialize_map).
     map_file_name: /tmp/meu_robo_slam_map
     map_start_at_dock: true
 

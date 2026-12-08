@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# Prática 05.2 em um só comando (ambiente WSL): encerra execuções antigas,
+# recompila o pacote, abre Gazebo e RViz no cenário pedido, inicia o
+# slam_toolbox em modo de mapeamento e abre o teleop em uma janela xterm.
+#
+# Uso: bash scripts/run_all_slam.sh [gt | lidar_noise | both_noise]
 set +u
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO/scripts/env_wsl.sh"
@@ -57,14 +62,14 @@ SLAM_PID=$!
 sleep 5
 
 echo "=== 3/3 movimento de teste (5s) + teleop ==="
-# prova que o robo responde a cmd_vel
+# Movimento curto para confirmar que o robô responde ao /cmd_vel.
 timeout 5 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist \
   "{linear: {x: 0.25}, angular: {z: 0.4}}" --rate 10 >/dev/null 2>&1 || true
-# para o robo
+# Para o robô.
 ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist \
   "{linear: {x: 0.0}, angular: {z: 0.0}}" >/dev/null 2>&1 || true
 
-# teleop em xterm com fonte padrao (evita erro de font)
+# Teleop em xterm com a fonte padrão (evita erro de fonte no WSL).
 if command -v xterm >/dev/null 2>&1; then
   xterm -fa Monospace -fs 12 -T "TELEOP - clique aqui e aperte i" \
     -e bash -lc "source '$REPO/scripts/env_wsl.sh'; source $HOME/pratica5_ws/install/setup.bash; echo 'Clique nesta janela'; echo 'i=frente  ,=tras  j/l=girar  k=parar'; echo; ros2 run teleop_twist_keyboard teleop_twist_keyboard" &

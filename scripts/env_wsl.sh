@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Source este arquivo dentro do WSL antes de colcon/launch.
+# Ambiente WSL sem sudo (Práticas 05.1 e 05.2): carregue este arquivo com
+# "source" antes de usar colcon ou ros2 launch. Ele acrescenta ao ambiente
+# do ROS 2 o overlay em ~/ros_overlay, onde os demais scripts extraem os
+# pacotes que não puderam ser instalados com apt.
 set +u
 source /opt/ros/humble/setup.bash
-# overlay extraido sem sudo (robot_localization + deps)
+# Overlay extraído sem sudo (robot_localization, slam_toolbox e dependências).
 
 OVERLAY="$HOME/ros_overlay/opt/ros/humble"
 export AMENT_PREFIX_PATH="$OVERLAY:${AMENT_PREFIX_PATH:-}"

@@ -1,3 +1,8 @@
+# Configuração do diff_drive_controller do ros2_control (Prática 02).
+#
+# Registro histórico: o robô passou a usar o plugin gazebo_ros_diff_drive,
+# configurado diretamente no URDF, e nenhum launch atual carrega este arquivo.
+# Ele foi mantido para documentar a primeira versão do acionamento.
 controller_manager:
   ros__parameters:
     update_rate: 30

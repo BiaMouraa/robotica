@@ -1,22 +1,22 @@
-"""
-Tarefa final: navegacao autonoma com Nav2 no galpao.
+"""Tarefa final: navegação autônoma com o Nav2 no galpão.
 
-Requer, em outros terminais:
+Normalmente é incluído pelo tarefa_final.launch.py, mas também pode ser
+usado sozinho, com o desafio e o robô já em execução em outros terminais:
   ros2 launch warehouse_task_challenge arena.launch.py
   ros2 launch meu_robo_description galpao.launch.py
 
-e um mapa do galpao salvo em maps/galpao.yaml (ver docs/TAREFA_FINAL.md).
+É necessário um mapa do galpão em maps/galpao.yaml (ver o README).
 
 Sobe o nav2_bringup do Humble com:
-  * map_server + AMCL (TF map -> odom), pose inicial em HOME (0, 0, 0)
-  * planner (NavFn), controller (DWB), smoother, behaviors, bt_navigator,
-    waypoint_follower e velocity_smoother (publica /cmd_vel)
-  * RViz com a visualizacao padrao do Nav2 (desligue com rviz:=false)
+  * map_server e AMCL (TF map -> odom), com pose inicial em HOME (0, 0, 0);
+  * planejador (NavFn), controlador (DWB), smoother, behaviors,
+    bt_navigator, waypoint_follower e velocity_smoother (que publica /cmd_vel);
+  * RViz com a visualização padrão do Nav2 (desligue com rviz:=false).
 
 Argumentos:
-  map          mapa .yaml (padrao: maps/galpao.yaml instalado no pacote)
-  params_file  parametros do Nav2 (padrao: config/nav2_params.yaml)
-  rviz         abre o RViz (padrao true)
+  map          mapa .yaml (padrão: maps/galpao.yaml instalado no pacote)
+  params_file  parâmetros do Nav2 (padrão: config/nav2_params.yaml)
+  rviz         abre o RViz (padrão true)
 
 Exemplos:
   ros2 launch meu_robo_description nav2_galpao.launch.py
@@ -34,7 +34,7 @@ from launch_ros.actions import Node
 
 
 def _check_map(context, *args, **kwargs):
-    """Falha cedo, com instrucao, se o mapa ainda nao foi criado."""
+    """Interrompe o launch com uma instrução clara se o mapa ainda não existir."""
     map_file = LaunchConfiguration('map').perform(context)
     if not os.path.isfile(map_file):
         raise RuntimeError(
@@ -57,7 +57,7 @@ def generate_launch_description():
         DeclareLaunchArgument('rviz', default_value='true', description='Abrir o RViz2'),
     ]
 
-    # Localizacao (map_server + AMCL) e navegacao, com o tempo da simulacao.
+    # Localização (map_server + AMCL) e navegação, com o tempo da simulação.
     nav2 = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(nav2_bringup, 'launch', 'bringup_launch.py')),
         launch_arguments={

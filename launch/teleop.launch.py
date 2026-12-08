@@ -1,16 +1,15 @@
-"""
-Teleoperacao por teclado para explorar o mapa no SLAM.
+"""Teleoperação por teclado, usada para percorrer o ambiente durante o SLAM.
 
-O ros2 launch nao repassa o teclado aos nos, entao o teleop abre em uma
-janela xterm propria (precisa estar com o foco):
+O ros2 launch não repassa o teclado aos nós; por isso o teleop abre em uma
+janela xterm própria, que precisa estar em foco para receber as teclas:
 
   ros2 launch meu_robo_description teleop.launch.py
 
 Controles:
-  i / ,     frente / tras
+  i / ,     frente / ré
   j / l     girar
   k         parar
-  q / z     +/- velocidade
+  q / z     aumentar / diminuir a velocidade
 """
 from launch import LaunchDescription
 from launch_ros.actions import Node

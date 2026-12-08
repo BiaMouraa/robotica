@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Ambiente WSL sem sudo (Prática 05.2): extrai a biblioteca do Ceres Solver,
+# exigida pelo plugin de otimização do slam_toolbox, em ~/ros_overlay.
+# Em uma instalação comum do ROS 2 Humble este script não é necessário.
 set -euo pipefail
 OVERLAY="${HOME}/ros_overlay"
 DEBDIR="/tmp/slam_debs"
