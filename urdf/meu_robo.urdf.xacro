@@ -6,7 +6,8 @@
        noise_scale      : multiplica o ruido de IMU/GPS/camera (pratica 05.1)
        lidar_noise_scale: multiplica so o ruido do Lidar 2D (pratica 05.2)
        odom_noise       : vies nas rodas (1.0 = sem vies; >1 exagera diametro)
-       publish_odom_tf  : se false, outro no publica o TF odom->base (GT)
+       publish_odom_tf  : se false, outro no publica o TF odom->base (GT ou EKF)
+       use_camera       : se false, remove a camera (alivia o Gazebo no galpao)
        Ex.: ros2 launch ... lidar_noise_scale:=5.0 odom_noise:=1.08
        ============================================================ -->
   <xacro:arg name="noise_scale" default="1.0"/>
@@ -14,6 +15,7 @@
   <xacro:arg name="odom_noise" default="1.0"/>
   <xacro:arg name="publish_odom_tf" default="true"/>
   <xacro:arg name="odometry_topic" default="odom"/>
+  <xacro:arg name="use_camera" default="true"/>
   <xacro:property name="ns" value="$(arg noise_scale)"/>
   <xacro:property name="lidar_ns" value="$(arg lidar_noise_scale)"/>
   <xacro:property name="odom_ns" value="$(arg odom_noise)"/>
@@ -182,7 +184,8 @@
        o link do sensor (necessario para a arvore TF e para o RViz).
        =============================================================== -->
 
-  <!-- 1. CAMERA RGB FRONTAL -->
+  <!-- 1. CAMERA RGB FRONTAL (opcional: use_camera) -->
+  <xacro:if value="$(arg use_camera)">
   <joint name="camera_joint" type="fixed">
     <parent link="base_link"/>
     <child link="camera_link"/>
@@ -237,6 +240,7 @@
       </plugin>
     </sensor>
   </gazebo>
+  </xacro:if>
 
   <!-- 2. LIDAR 2D 360deg (LaserScan para slam_toolbox; PointCloud opcional) -->
   <joint name="lidar_joint" type="fixed">
