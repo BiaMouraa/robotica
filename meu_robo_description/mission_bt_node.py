@@ -759,7 +759,7 @@ class MissionBtNode(Node):
             'approach_radius': 0.35,
             'approach_count': 8,
             'near_station_m': 0.3,
-            'nav_timeout_sec': 90.0,
+            'nav_timeout_sec': 180.0,
             'arrival_wait_sec': 3.0,
             'command_timeout_sec': 3.0,
             'event_guard_sec': 2.0,

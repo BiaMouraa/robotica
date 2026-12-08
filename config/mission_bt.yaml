@@ -33,7 +33,11 @@ mission_bt:
     near_station_m: 0.3
 
     # Tempo máximo de um objetivo do Nav2 antes de tentar outro ponto (s).
-    nav_timeout_sec: 90.0
+    # É medido no relógio real, como o tempo do avaliador. A folga cobre
+    # simulações abaixo do tempo real (fator 0,4 no WSL, por exemplo); um
+    # robô realmente travado é detectado antes pelo próprio Nav2, que aborta
+    # o objetivo sem progresso de 0,5 m em 10 s.
+    nav_timeout_sec: 180.0
 
     # Espera pelo ARRIVED depois que o Nav2 informa sucesso (s).
     arrival_wait_sec: 3.0

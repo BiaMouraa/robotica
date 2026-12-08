@@ -326,7 +326,7 @@ ros2 service call /challenge04/start std_srvs/srv/Trigger "{}"
 Os parâmetros do nó de missão ficam em
 [`config/mission_bt.yaml`](config/mission_bt.yaml), todos comentados. Os mais
 importantes são o raio dos pontos de aproximação (`approach_radius`, 0,35 m),
-o tempo máximo de cada objetivo do Nav2 (`nav_timeout_sec`, 90 s) e a janela
+o tempo máximo de cada objetivo do Nav2 (`nav_timeout_sec`, 180 s) e a janela
 de proteção em torno do evento dinâmico (`event_guard_sec`, 2 s).
 
 ---
