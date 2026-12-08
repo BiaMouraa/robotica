@@ -3,8 +3,11 @@
 O Gazebo e o avaliador pertencem ao pacote do desafio e continuam sendo
 iniciados à parte, em outro terminal:
 
-  ros2 launch warehouse_task_challenge arena.launch.py \
-      require_plan_submission:=true enable_dynamic_event:=true
+  ros2 launch warehouse_task_challenge arena.launch.py
+
+As opções da prova (robot_name "meu_robo", require_plan_submission e
+dynamic_event.enabled) ficam no config/challenge.yaml do desafio, como pede
+o README dele; o README deste repositório mostra os valores usados.
 
 Depois, este launch sobe todo o lado do robô:
 

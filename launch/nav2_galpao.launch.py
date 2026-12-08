@@ -38,9 +38,9 @@ def _check_map(context, *args, **kwargs):
     map_file = LaunchConfiguration('map').perform(context)
     if not os.path.isfile(map_file):
         raise RuntimeError(
-            'Mapa nao encontrado: %s\n'
-            'Mapeie o galpao (docs/TAREFA_FINAL.md, secao 4), salve em '
-            'maps/galpao e rode colcon build, ou passe map:=<arquivo.yaml>.' % map_file)
+            'Mapa não encontrado: %s\n'
+            'Gere o mapa do galpão (README, seção "Mapeamento do galpão"), salve em '
+            'maps/galpao e rode colcon build, ou informe map:=<arquivo.yaml>.' % map_file)
     return []
 
 

@@ -2,7 +2,8 @@
 
 O Nav2 (`launch/nav2_galpao.launch.py`) usa `maps/galpao.yaml` + `maps/galpao.pgm`.
 
-Para criar, siga a seção 4 de `docs/TAREFA_FINAL.md` e salve com:
+Para criá-lo, siga a seção "Mapeamento do galpão" do README principal e
+salve com:
 
 ```bash
 ros2 run nav2_map_server map_saver_cli -f "$REPO/maps/galpao" --ros-args -p use_sim_time:=true

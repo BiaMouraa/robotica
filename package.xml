@@ -3,7 +3,7 @@
 <package format="3">
   <name>meu_robo_description</name>
   <version>0.0.0</version>
-  <description>Robo diferencial com sensores, EKF e SLAM (Praticas 02-05.2 de Robotica)</description>
+  <description>Robô diferencial com sensores, EKF, SLAM, Nav2 e árvore de comportamentos (práticas e tarefa final de Robótica)</description>
   <maintainer email="matheusendonca@todo.todo">matheusendonca</maintainer>
   <license>TODO: License declaration</license>
 
