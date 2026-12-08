@@ -51,6 +51,7 @@ from lifecycle_msgs.srv import GetState
 from nav2_msgs.action import NavigateToPose
 from rclpy.action import ActionClient
 from rclpy.clock import Clock, ClockType
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
@@ -890,13 +891,15 @@ def main(args=None):
     node = MissionBtNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        # Ao encerrar com Ctrl+C, o robô não deve continuar indo ao último objetivo.
-        node.cancel_all_goals()
-        for _ in range(5):
-            rclpy.spin_once(node, timeout_sec=0.05)
+        # Ao encerrar (Ctrl+C ou fim do launch), o robô não deve continuar
+        # indo sozinho ao último objetivo: o cancelamento é enviado ao Nav2.
+        if rclpy.ok():
+            node.cancel_all_goals()
+            for _ in range(5):
+                rclpy.spin_once(node, timeout_sec=0.05)
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
