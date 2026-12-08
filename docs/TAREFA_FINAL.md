@@ -4,9 +4,10 @@ Robô `meu_robo` (práticas 01–05.2) no desafio
 [`warehouse_task_challenge`](https://github.com/davihdsantos/warehouse_task_challenge)
 (ROS 2 Humble + Gazebo Classic 11).
 
-Situação: o robô já entra no galpão com sensores ruidosos e odometria fundida
-pelo EKF, e o galpão pode ser mapeado com o `slam_toolbox`. **Ainda faltam** a
-navegação com Nav2 e a árvore de comportamentos da missão.
+Situação: o robô entra no galpão com sensores ruidosos e odometria fundida pelo
+EKF, o galpão pode ser mapeado com o `slam_toolbox` e o Nav2 está configurado
+para navegar no mapa com AMCL. **Ainda falta** a árvore de comportamentos da
+missão.
 
 ## 1. Workspace
 
@@ -117,11 +118,51 @@ coordenadas das estações podem ser usadas direto como metas. Por isso, mantenh
      --ros-args -p use_sim_time:=true
    ```
 
-5. Volte `simulation.mapping_mode: false` e rode `colcon build`.
+5. Volte `simulation.mapping_mode: false` e rode `colcon build` (isso também
+   instala o mapa no pacote).
 
-## 5. Próximos passos
+## 5. Navegação (Nav2)
 
-- Nav2 com AMCL no mapa salvo (pose inicial 0, 0, 0), contorno do robô de
-  ~0,5 × 0,4 m e tolerância de chegada bem abaixo de 0,65 m.
-- Árvore de comportamentos da missão (`/challenge04/*`).
+```bash
+# Terminal 1
+ros2 launch warehouse_task_challenge arena.launch.py
+# Terminal 2
+ros2 launch meu_robo_description galpao.launch.py
+# Terminal 3 — Nav2 + RViz
+ros2 launch meu_robo_description nav2_galpao.launch.py
+```
+
+O `nav2_galpao.launch.py` sobe o `nav2_bringup` do Humble com
+`config/nav2_params.yaml` e o mapa `maps/galpao.yaml`:
+
+| Parte | Configuração |
+|---|---|
+| Localização | AMCL no mapa (TF `map → odom`), pose inicial em `HOME` (0, 0, 0) |
+| Odometria | `/odometry/filtered` do EKF (TF `odom → base_footprint`) |
+| Planejador | NavFn; aceita um ponto livre a até 0,5 m se a estação cair perto de uma estante |
+| Controlador | DWB, até 0,45 m/s e 1,2 rad/s; desvia dos obstáculos móveis vistos pelo lidar |
+| Chegada | 0,2 m de tolerância, sem exigir orientação final (o avaliador aceita 0,65 m) |
+| Contorno | Retângulo de 0,53 × 0,42 m; inflação de 0,45 m |
+
+A pose inicial só vale se o robô estiver em `HOME` quando o Nav2 sobe. Se ele
+já tiver se movido, use **2D Pose Estimate** no RViz.
+
+**Teste:** mande o robô para uma estação pelo **Nav2 Goal** do RViz ou pelo
+terminal (exemplo: `RACK_A`, em -3,9, -0,96):
+
+```bash
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+  "{pose: {header: {frame_id: map}, pose: {position: {x: -3.9, y: -0.96}, orientation: {w: 1.0}}}}"
+```
+
+Para testar com os obstáculos se movendo, chame `/challenge04/start` antes:
+
+```bash
+ros2 service call /challenge04/start std_srvs/srv/Trigger "{}"
+```
+
+## 6. Próximos passos
+
+- Árvore de comportamentos da missão (`/challenge04/*`), mandando as estações
+  como metas para o `/navigate_to_pose`.
 - README final com os itens pedidos no enunciado.

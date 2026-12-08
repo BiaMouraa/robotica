@@ -25,7 +25,7 @@ endif()
 
 ament_package()
 
-install(DIRECTORY urdf launch config worlds docs
+install(DIRECTORY urdf launch config worlds docs maps
   DESTINATION share/${PROJECT_NAME}
 )
 
