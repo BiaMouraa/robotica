@@ -13,7 +13,8 @@ Este no:
      /odometry/gps (nav_msgs/Odometry) com covariancia.
   2. Injeta ruido e covariancia na orientacao da IMU (o plugin do Gazebo
      nao ruidifica o quaternion) e republica em /imu/data_cov.
-  3. Republica estados em PointStamped para o PlotJuggler:
+  3. Converte /odom em /odometry/wheels (vx com sinal) para o EKF.
+  4. Republica estados em PointStamped para o PlotJuggler:
        /state/raw          GPS+IMU brutos (x, y, yaw)
        /state/filtered     saida do EKF
        /state/groundtruth  pose real do Gazebo (/gazebo/model_states)
@@ -80,7 +81,10 @@ class SensorPrepNode(Node):
         self.gps_origin_lat = None
         self.gps_origin_lon = None
         self._gps_acc = []
-        self.base_origin = None
+        self.antenna_start = None
+        self.yaw_sample = 0.0
+        self.have_yaw_sample = False
+        self.prev_wheel = None
 
         self.yaw = 0.0
         self.have_yaw = False
@@ -100,9 +104,11 @@ class SensorPrepNode(Node):
         self.create_subscription(NavSatFix, '/gps/data', self.gps_callback, sensor_qos)
         self.create_subscription(ModelStates, '/gazebo/model_states', self.model_states_callback, sensor_qos)
         self.create_subscription(Odometry, '/odometry/filtered', self.ekf_callback, 10)
+        self.create_subscription(Odometry, '/odom', self.wheel_odom_callback, 10)
 
         self.pub_imu = self.create_publisher(Imu, '/imu/data_cov', reliable_qos)
         self.pub_gps_odom = self.create_publisher(Odometry, '/odometry/gps', reliable_qos)
+        self.pub_wheels = self.create_publisher(Odometry, '/odometry/wheels', reliable_qos)
         self.pub_gt_odom = self.create_publisher(Odometry, '/ground_truth', reliable_qos)
         self.pub_raw = self.create_publisher(PointStamped, '/state/raw', reliable_qos)
         self.pub_gt = self.create_publisher(PointStamped, '/state/groundtruth', reliable_qos)
@@ -118,6 +124,8 @@ class SensorPrepNode(Node):
         yaw = yaw_true + random.gauss(0.0, self.imu_yaw_std)
         self.yaw = yaw
         self.have_yaw = True
+        self.yaw_sample = yaw
+        self.have_yaw_sample = True
 
         out = Imu()
         out.header = msg.header
@@ -145,16 +153,49 @@ class SensorPrepNode(Node):
         self.pub_imu.publish(out)
         self.publish_raw(msg.header.stamp)
 
+    def wheel_odom_callback(self, msg: Odometry):
+        """Publica vx COM SINAL: em modo encoder o plugin so informa o modulo."""
+        t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        p = msg.pose.pose.position
+        yaw = yaw_from_quaternion(msg.pose.pose.orientation)
+        prev, self.prev_wheel = self.prev_wheel, (t, p.x, p.y, yaw)
+        if prev is None or t <= prev[0]:
+            return
+        t_prev, x_prev, y_prev, yaw_prev = prev
+        dyaw = math.atan2(math.sin(yaw - yaw_prev), math.cos(yaw - yaw_prev))
+        yaw_mid = yaw_prev + 0.5 * dyaw
+        vx = ((p.x - x_prev) * math.cos(yaw_mid)
+              + (p.y - y_prev) * math.sin(yaw_mid)) / (t - t_prev)
+
+        odom = Odometry()
+        odom.header = msg.header
+        odom.child_frame_id = self.base_frame
+        odom.twist.twist.linear.x = vx
+        cov = [0.0] * 36
+        cov[0] = 0.01   # vx
+        cov[7] = 0.01   # vy = 0 (robo diferencial nao anda de lado)
+        odom.twist.covariance = cov
+        self.pub_wheels.publish(odom)
+
     def gps_callback(self, msg: NavSatFix):
         if math.isnan(msg.latitude) or math.isnan(msg.longitude):
             return
 
         if self.gps_origin_lat is None:
-            self._gps_acc.append((msg.latitude, msg.longitude))
+            if not self.have_yaw_sample:
+                return
+            self._gps_acc.append((msg.latitude, msg.longitude, self.yaw_sample))
             if len(self._gps_acc) < self.gps_origin_samples:
                 return
             self.gps_origin_lat = sum(p[0] for p in self._gps_acc) / len(self._gps_acc)
             self.gps_origin_lon = sum(p[1] for p in self._gps_acc) / len(self._gps_acc)
+            # A origem media e a posicao inicial da ANTENA; no frame odom ela
+            # esta deslocada da base pelo braco de alavanca, na orientacao inicial.
+            yaw0 = math.atan2(sum(math.sin(p[2]) for p in self._gps_acc),
+                              sum(math.cos(p[2]) for p in self._gps_acc))
+            c0, s0 = math.cos(yaw0), math.sin(yaw0)
+            self.antenna_start = (c0 * self.gps_offset_x - s0 * self.gps_offset_y,
+                                  s0 * self.gps_offset_x + c0 * self.gps_offset_y)
             self.get_logger().info(
                 f'Origem GPS: lat={self.gps_origin_lat:.7f}, lon={self.gps_origin_lon:.7f}')
 
@@ -166,10 +207,8 @@ class SensorPrepNode(Node):
         x -= c * self.gps_offset_x - s * self.gps_offset_y
         y -= s * self.gps_offset_x + c * self.gps_offset_y
 
-        if self.base_origin is None:
-            self.base_origin = (x, y)
-        x -= self.base_origin[0]
-        y -= self.base_origin[1]
+        x += self.antenna_start[0]
+        y += self.antenna_start[1]
 
         self.x_raw, self.y_raw = x, y
         self.have_pos = True

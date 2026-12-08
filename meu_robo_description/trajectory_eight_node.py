@@ -123,7 +123,9 @@ class TrajectoryEightNode(Node):
         self.gps_origin_lon = None
         self._gps_acc = []
         self.gps_x_raw = self.gps_y_raw = 0.0
-        self.base_origin = None
+        self.antenna_start = None
+        self.yaw_sample = 0.0
+        self.have_yaw_sample = False
         self.imu_yaw = 0.0
 
         self.odom_x = self.odom_y = self.odom_yaw = 0.0
@@ -173,6 +175,8 @@ class TrajectoryEightNode(Node):
     # ---------------- Callbacks ----------------
     def imu_callback(self, msg: Imu):
         self.imu_yaw = yaw_from_quaternion(msg.orientation)
+        self.yaw_sample = self.imu_yaw
+        self.have_yaw_sample = True
         if self.pose_source == 'sensors':
             self.yaw = self.imu_yaw
             self.have_yaw = True
@@ -182,15 +186,22 @@ class TrajectoryEightNode(Node):
             return
 
         if self.gps_origin_lat is None:
-            self._gps_acc.append((msg.latitude, msg.longitude))
+            if not self.have_yaw_sample:
+                return
+            self._gps_acc.append((msg.latitude, msg.longitude, self.yaw_sample))
             if len(self._gps_acc) < self.gps_origin_samples:
                 return
             self.gps_origin_lat = sum(p[0] for p in self._gps_acc) / len(self._gps_acc)
             self.gps_origin_lon = sum(p[1] for p in self._gps_acc) / len(self._gps_acc)
+            # A origem media e a posicao inicial da ANTENA; no frame odom ela
+            # esta deslocada da base pelo braco de alavanca, na orientacao inicial.
+            yaw0 = math.atan2(sum(math.sin(p[2]) for p in self._gps_acc),
+                              sum(math.cos(p[2]) for p in self._gps_acc))
+            c0, s0 = math.cos(yaw0), math.sin(yaw0)
+            self.antenna_start = (c0 * self.gps_offset_x - s0 * self.gps_offset_y,
+                                  s0 * self.gps_offset_x + c0 * self.gps_offset_y)
 
         x, y = self.latlon_to_xy(msg.latitude, msg.longitude)
-        self.gps_x_raw, self.gps_y_raw = x, y
-
         if self.pose_source != 'sensors':
             return
 
@@ -200,10 +211,8 @@ class TrajectoryEightNode(Node):
         x -= c * self.gps_offset_x - s * self.gps_offset_y
         y -= s * self.gps_offset_x + c * self.gps_offset_y
 
-        if self.base_origin is None:
-            self.base_origin = (x, y)
-        x -= self.base_origin[0]
-        y -= self.base_origin[1]
+        x += self.antenna_start[0]
+        y += self.antenna_start[1]
 
         if not self.have_pos:
             self.x, self.y = x, y

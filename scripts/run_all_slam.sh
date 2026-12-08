@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set +u
-REPO="/mnt/c/Users/MatheusMendonca/Desktop/robotica"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO/scripts/env_wsl.sh"
 source "$HOME/pratica5_ws/install/setup.bash" 2>/dev/null || true
 
@@ -67,7 +67,7 @@ ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist \
 # teleop em xterm com fonte padrao (evita erro de font)
 if command -v xterm >/dev/null 2>&1; then
   xterm -fa Monospace -fs 12 -T "TELEOP - clique aqui e aperte i" \
-    -e bash -lc "source $REPO/scripts/env_wsl.sh; source $HOME/pratica5_ws/install/setup.bash; echo 'Clique nesta janela'; echo 'i=frente  ,=tras  j/l=girar  k=parar'; echo; ros2 run teleop_twist_keyboard teleop_twist_keyboard" &
+    -e bash -lc "source '$REPO/scripts/env_wsl.sh'; source $HOME/pratica5_ws/install/setup.bash; echo 'Clique nesta janela'; echo 'i=frente  ,=tras  j/l=girar  k=parar'; echo; ros2 run teleop_twist_keyboard teleop_twist_keyboard" &
   TELEOP_PID=$!
 else
   echo "Sem xterm: rode manualmente: ros2 run teleop_twist_keyboard teleop_twist_keyboard"

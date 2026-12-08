@@ -1,5 +1,5 @@
 ### EKF do robot_localization (Pratica 05)
-### Funde GPS (posicao XY) + IMU (yaw e velocidade angular) e publica
+### Funde GPS (posicao XY) + IMU (yaw e velocidade angular) + rodas (vx) e publica
 ### /odometry/filtered. Nao publica TF para nao conflitar com o diff_drive.
 ekf_filter_node:
   ros__parameters:
@@ -30,6 +30,17 @@ ekf_filter_node:
     odom0_nodelay: false
     odom0_differential: false
     odom0_relative: false
+
+    # Velocidade das rodas (sensor_prep_node): so vx e vy
+    odom1: /odometry/wheels
+    odom1_config: [false, false, false,
+                   false, false, false,
+                   true,  true,  false,
+                   false, false, false,
+                   false, false, false]
+    odom1_queue_size: 10
+    odom1_differential: false
+    odom1_relative: false
 
     # IMU com covariancia (sensor_prep_node)
     imu0: /imu/data_cov

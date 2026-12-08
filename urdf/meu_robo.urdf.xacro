@@ -60,7 +60,8 @@
       </geometry>
     </collision>
     <inertial>
-      <origin xyz="-0.05 0 -0.02" rpy="0 0 0"/>
+      <!-- CoM atras do eixo das rodas (x=0) para nao empinar ao frear -->
+      <origin xyz="-0.10 0 -0.02" rpy="0 0 0"/>
       <mass value="5.0"/>
       <inertia ixx="0.046" ixy="0.0" ixz="0.0" iyy="0.113" iyz="0.0" izz="0.141"/>
     </inertial>
@@ -74,7 +75,7 @@
   <joint name="roda_esquerda_joint" type="continuous">
     <parent link="base_link"/>
     <child link="roda_esquerda"/>
-    <origin xyz="0.1 0.175 0" rpy="-1.5708 0 0"/>
+    <origin xyz="0 0.175 0" rpy="-1.5708 0 0"/>
     <axis xyz="0 0 1"/>
   </joint>
 
@@ -109,7 +110,7 @@
   <joint name="roda_direita_joint" type="continuous">
     <parent link="base_link"/>
     <child link="roda_direita"/>
-    <origin xyz="0.1 -0.175 0" rpy="-1.5708 0 0"/>
+    <origin xyz="0 -0.175 0" rpy="-1.5708 0 0"/>
     <axis xyz="0 0 1"/>
   </joint>
 
@@ -397,6 +398,9 @@
       <max_wheel_torque>20</max_wheel_torque>
       <command_topic>cmd_vel</command_topic>
       <odometry_topic>$(arg odometry_topic)</odometry_topic>
+      <!-- 0 = encoder (dead reckoning). O padrao do plugin (1) publica a pose
+           real do Gazebo, e o vies de wheel_diameter nao apareceria. -->
+      <odometry_source>0</odometry_source>
       <odometry_frame>odom</odometry_frame>
       <robot_base_frame>base_footprint</robot_base_frame>
       <publish_odom>true</publish_odom>

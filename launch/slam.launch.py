@@ -6,9 +6,9 @@ Requer slam_sim.launch.py ja em execucao (ou o mesmo ambiente).
 mode:=mapping       constroi o mapa (Exercicios 2.1 / 2.2)
 mode:=localization  localiza no mapa salvo (Exercicio 3.1 - robo sequestrado)
 
-Salvar mapa (apos explorar):
-  ros2 service call /slam_toolbox/save_map slam_toolbox/srv/SaveMap \\
-    "{name: {data: '/tmp/meu_robo_slam_map'}}"
+Salvar o pose-graph (necessario para mode:=localization):
+  ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph \\
+    "{filename: '/tmp/meu_robo_slam_map'}"
 
 Exemplos:
   ros2 launch meu_robo_description slam.launch.py

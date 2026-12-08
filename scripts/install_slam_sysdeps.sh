@@ -31,5 +31,5 @@ done
 
 export LD_LIBRARY_PATH="$OVERLAY/usr/lib:$OVERLAY/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
 source /opt/ros/humble/setup.bash
-export LD_LIBRARY_PATH="/home/matheusendonca/ros_overlay/opt/ros/humble/lib:$LD_LIBRARY_PATH"
-ldd /home/matheusendonca/ros_overlay/opt/ros/humble/lib/libceres_solver_plugin.so | grep 'not found' || echo 'plugin OK'
+export LD_LIBRARY_PATH="$OVERLAY/opt/ros/humble/lib:$LD_LIBRARY_PATH"
+ldd "$OVERLAY"/opt/ros/humble/lib/libceres_solver_plugin.so | grep 'not found' || echo 'plugin OK'

@@ -1,7 +1,8 @@
 """
 Teleoperacao por teclado para explorar o mapa no SLAM.
 
-Rode em um terminal proprio (precisa do foco do teclado):
+O ros2 launch nao repassa o teclado aos nos, entao o teleop abre em uma
+janela xterm propria (precisa estar com o foco):
 
   ros2 launch meu_robo_description teleop.launch.py
 
@@ -22,7 +23,7 @@ def generate_launch_description():
             executable='teleop_twist_keyboard',
             name='teleop_twist_keyboard',
             output='screen',
-            emulate_tty=True,
+            prefix='xterm -e',
             parameters=[{'stamped': False}],
         ),
     ])
