@@ -1,0 +1,65 @@
+# Parâmetros do nó de missão (mission_bt), usado na tarefa final.
+#
+# Os valores abaixo foram escolhidos a partir das regras do avaliador
+# (warehouse_task_challenge): chegada confirmada a até 0,65 m da estação,
+# evento dinâmico por tempo de relógio e perda definitiva dos pontos de
+# replanejamento se houver pedido de navegação para estação bloqueada.
+mission_bt:
+  ros__parameters:
+    # Frequência de avaliação da árvore de comportamentos (Hz).
+    tick_rate_hz: 10.0
+
+    # true: o próprio nó chama /challenge04/start quando tudo estiver pronto.
+    # false: espera o início manual (ros2 service call /challenge04/start ...).
+    auto_start: true
+
+    # Frames da localização: a pose do robô vem da TF map -> base_footprint
+    # (AMCL + EKF). O mapa foi gerado com o robô partindo de HOME com yaw 0,
+    # então o frame map coincide com o frame world usado pelo avaliador.
+    map_frame: map
+    robot_frame: base_footprint
+
+    # Interface com o Nav2.
+    nav_action: navigate_to_pose
+    nav_lifecycle_node: bt_navigator
+
+    # Pontos alternativos ao redor da estação, usados quando o Nav2 não chega
+    # ao ponto exato. O raio fica bem abaixo da tolerância de 0,65 m.
+    approach_radius: 0.35
+    approach_count: 8
+
+    # Se o robô já estiver a menos disto da estação, aguarda o ARRIVED antes
+    # de acionar o Nav2.
+    near_station_m: 0.3
+
+    # Tempo máximo de um objetivo do Nav2 antes de tentar outro ponto (s).
+    nav_timeout_sec: 90.0
+
+    # Espera pelo ARRIVED depois que o Nav2 informa sucesso (s).
+    arrival_wait_sec: 3.0
+
+    # Espera por resposta do avaliador a um comando antes de reenviar (s).
+    command_timeout_sec: 3.0
+
+    # Retenção do comando navigate perto do evento dinâmico: começa
+    # event_guard_sec antes do instante previsto e dura até o evento chegar
+    # (limitada a event_guard_max_hold_sec depois do instante previsto).
+    event_guard_sec: 2.0
+    event_guard_max_hold_sec: 15.0
+
+    # Atraso do evento usado só quando o STARTED não foi observado (s).
+    dynamic_event_delay_default_sec: 45.0
+
+    # Depois que todos os pontos de uma estação falham, outras tarefas do
+    # plano têm prioridade durante este intervalo (s).
+    station_cooldown_sec: 20.0
+
+    # Tentativas de submissão de plano por fase antes de seguir sem plano aceito.
+    max_plan_attempts: 3
+
+    # Se a pose estimada estiver a menos disto de uma estação, o plano parte
+    # da coordenada da estação (o avaliador mede pela pose real).
+    snap_to_station_m: 0.3
+
+    # Imprime a estrutura da árvore no início da execução.
+    print_tree: true

@@ -7,6 +7,7 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(robot_state_publisher REQUIRED)
 find_package(gazebo_ros REQUIRED)
@@ -22,6 +23,10 @@ if(BUILD_TESTING)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
 endif()
+
+# Instala o pacote Python meu_robo_description, para que o nó de missão
+# consiga importar o planejador e o espelho de estado da prova.
+ament_python_install_package(${PROJECT_NAME})
 
 ament_package()
 
@@ -47,4 +52,9 @@ install(PROGRAMS meu_robo_description/sensor_prep_node.py
 install(PROGRAMS meu_robo_description/gt_odom_node.py
   DESTINATION lib/${PROJECT_NAME}
   RENAME gt_odom_node
+)
+
+install(PROGRAMS meu_robo_description/mission_bt_node.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME mission_bt
 )
