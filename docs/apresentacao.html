@@ -180,6 +180,8 @@
   .controles button { font: inherit; font-size: 20px; width: 40px; height: 40px; border-radius: 6px; border: 2px solid #4757C4; background: rgba(14,19,48,.75); color: #fff; cursor: pointer; }
   .controles button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
   .controles .contador { min-width: 70px; text-align: center; }
+  .controles .relogio { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; color: #7C84B3; }
+  .controles .relogio.estourou { color: var(--bloqueio); }
   
   @media print {
     @page { size: 1600px 900px; margin: 0; }
@@ -212,7 +214,7 @@
       <div class="planta-moldura"><svg class="planta" data-planta="capa" role="img" aria-label="Planta do galpão com a rota executada na prova"></svg></div>
       <p class="legenda">Mapa real do galpão com a rota da execução oficial</p>
     </div>
-    <span class="corredor">01</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 2. O desafio -->
@@ -241,7 +243,7 @@
         </table>
       </div>
     </div>
-    <span class="corredor">02</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 3. Resultado -->
@@ -262,7 +264,7 @@
         <p class="nota" style="margin-top:18px">A única perda está no tempo: cerca de 104 s de prova, pela fórmula 3 × (1 − t/600) do avaliador.</p>
       </div>
     </div>
-    <span class="corredor">03</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 4. A execução -->
@@ -280,7 +282,23 @@
         <p class="legenda">Log do <code>mission_bt</code> ao final: 29.48 de 30.</p>
       </div>
     </div>
-    <span class="corredor">04</span>
+    <span class="corredor"></span>
+  </section>
+
+  <!-- 15. Evolução das práticas -->
+  <section class="slide" aria-label="Evolução das práticas">
+    <h2>Cada prática virou uma peça da tarefa final</h2>
+    <div class="trilha">
+      <div class="marco"><div class="pino">P01</div><h3>URDF</h3><p>modelo do robô no Gazebo</p></div>
+      <div class="marco"><div class="pino">P02</div><h3>Tração</h3><p>plugin diferencial, <code>/cmd_vel</code> e odometria</p></div>
+      <div class="marco"><div class="pino">P03</div><h3>Controle</h3><p>pose ponto a ponto; a ideia de missão por metas</p></div>
+      <div class="marco"><div class="pino">P04</div><h3>Sensores</h3><p>lidar, IMU, GPS e câmera com ruído</p></div>
+      <div class="marco"><div class="pino">P05.1</div><h3>EKF</h3><p>fusão das rodas e da IMU</p></div>
+      <div class="marco"><div class="pino">P05.2</div><h3>SLAM</h3><p>o mapa do galpão</p></div>
+      <div class="marco final"><div class="pino">Final</div><h3>Missão</h3><p>Nav2, árvore de comportamentos e planejador</p></div>
+    </div>
+    <p style="margin-top:56px">O controlador da Prática 03 foi substituído pelo Nav2, mas a ideia de missão como sequência de metas evoluiu para a árvore de comportamentos. Cada prática continua em uma branch própria do repositório.</p>
+    <span class="corredor"></span>
   </section>
 
   <!-- 5. Arquitetura -->
@@ -301,7 +319,7 @@
       <div class="camada"><h3>Terminal 1: o desafio</h3><p>O pacote <code>warehouse_task_challenge</code> sobe o Gazebo, o galpão e o avaliador, que conhece a pose verdadeira do robô mas não o move.</p></div>
       <div class="camada"><h3>Terminal 2: o robô</h3><p>Um único launch deste repositório (<code>tarefa_final.launch.py</code>) sobe o robô, o EKF, o Nav2 com o mapa e o nó de missão.</p></div>
     </div>
-    <span class="corredor">05</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 6. Robô e sensores -->
@@ -324,7 +342,7 @@
         <p class="nota" style="margin-top:22px">A pose verdadeira do Gazebo nunca entra no controle nem na localização: ela serve só ao avaliador e a gráficos de comparação.</p>
       </div>
     </div>
-    <span class="corredor">06</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 7. Estimação -->
@@ -354,7 +372,7 @@
         </ul>
       </div>
     </div>
-    <span class="corredor">07</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 8. Mapa -->
@@ -373,7 +391,7 @@
         <p>O robô nasce em <span class="estacao">HOME</span>, virado para +x, tanto no mapeamento quanto na prova. Assim o frame <code>map</code> coincide com o <code>world</code> do avaliador, e as coordenadas das estações viram metas diretas para o Nav2.</p>
       </div>
     </div>
-    <span class="corredor">08</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 9. Nav2 -->
@@ -394,7 +412,7 @@
         <p class="nota" style="margin-top:18px">O avaliador aceita a chegada a até 0.65 m, então a margem de segurança não precisou diminuir.</p>
       </div>
     </div>
-    <span class="corredor">09</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 10. Árvore de comportamentos -->
@@ -438,7 +456,7 @@
         <p>“Ir até a estação” só termina com o <code>ARRIVED</code> do avaliador, que mede pela pose verdadeira.</p>
       </div>
     </div>
-    <span class="corredor">10</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 11. Planejamento -->
@@ -459,7 +477,7 @@
         <p class="nota" style="margin-top:12px">O nó não guarda coordenadas fixas: estações e tarefas chegam do avaliador, inclusive no modo sorteado.</p>
       </div>
     </div>
-    <span class="corredor">11</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 12. Replanejamento -->
@@ -480,7 +498,7 @@
         <p style="margin-top:26px">Perto do instante previsto do evento, o nó segura o pedido de navegação (de 2 s antes até no máximo 15 s depois), para não pedir uma estação que acabou de ser bloqueada. O robô continua andando enquanto espera.</p>
       </div>
     </div>
-    <span class="corredor">12</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 13. Robustez -->
@@ -496,7 +514,7 @@
       <tr><td>Nota de tempo reduzida após o fim</td><td>Nunca chama <code>get_score</code> depois do <code>FINISHED</code></td></tr>
       <tr><td>Plano recusado repetidamente</td><td>Depois de três falhas, segue a ordem calculada localmente</td></tr>
     </table>
-    <span class="corredor">13</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 14. Testes -->
@@ -508,61 +526,33 @@
       <div class="numero"><div class="n">3</div><h3>execuções com o Nav2 em Docker</h3><p>Nav2, AMCL e EKF com a configuração do repositório em um galpão sintético: 29.68, 29.76 e 29.77 pontos, sem colisões.</p></div>
     </div>
     <p class="nota" style="margin-top:44px">Parte do desenvolvimento foi feita em macOS, onde o Gazebo Classic não roda. Por isso a lógica da missão ganhou ambientes de teste próprios.</p>
-    <span class="corredor">14</span>
+    <span class="corredor"></span>
   </section>
 
-  <!-- 15. Evolução das práticas -->
-  <section class="slide" aria-label="Evolução das práticas">
-    <h2>Cada prática virou uma peça da tarefa final</h2>
-    <div class="trilha">
-      <div class="marco"><div class="pino">P01</div><h3>URDF</h3><p>modelo do robô no Gazebo</p></div>
-      <div class="marco"><div class="pino">P02</div><h3>Tração</h3><p>plugin diferencial, <code>/cmd_vel</code> e odometria</p></div>
-      <div class="marco"><div class="pino">P03</div><h3>Controle</h3><p>pose ponto a ponto; a ideia de missão por metas</p></div>
-      <div class="marco"><div class="pino">P04</div><h3>Sensores</h3><p>lidar, IMU, GPS e câmera com ruído</p></div>
-      <div class="marco"><div class="pino">P05.1</div><h3>EKF</h3><p>fusão das rodas e da IMU</p></div>
-      <div class="marco"><div class="pino">P05.2</div><h3>SLAM</h3><p>o mapa do galpão</p></div>
-      <div class="marco final"><div class="pino">Final</div><h3>Missão</h3><p>Nav2, árvore de comportamentos e planejador</p></div>
-    </div>
-    <p style="margin-top:56px">O controlador da Prática 03 foi substituído pelo Nav2, mas a ideia de missão como sequência de metas evoluiu para a árvore de comportamentos. Cada prática continua em uma branch própria do repositório.</p>
-    <span class="corredor">15</span>
-  </section>
-
-  <!-- 16. Problemas e lições -->
-  <section class="slide" aria-label="Problemas e lições">
-    <h2>O que deu errado no caminho</h2>
-    <table class="tabela" style="font-size:22px">
-      <tr><th style="width:38%">Problema</th><th>Solução</th></tr>
-      <tr><td>Odometria que não errava</td><td>Plugin no modo encoder: o viés das rodas passou a gerar deriva de verdade</td></tr>
-      <tr><td>Duas fontes para a mesma TF</td><td>Só o EKF publica <code>odom → base_footprint</code> no galpão</td></tr>
-      <tr><td>Rodas fora do eixo da base</td><td>Rodas na origem da base e centro de massa entre o eixo e a roda de apoio</td></tr>
-      <tr><td>Frames <code>map</code> e <code>world</code> desalinhados</td><td>Robô sempre nasce em <code>HOME</code> virado para +x, e o AMCL começa nessa pose</td></tr>
-      <tr><td>Simulação lenta estourando o tempo limite</td><td>Tempo limite de cada meta ampliado de 90 para 180 s (medido em tempo real)</td></tr>
-      <tr><td>Tempo do avaliador contando após o fim</td><td>Nenhuma consulta de pontuação depois do <code>FINISHED</code></td></tr>
-    </table>
-    <span class="corredor">16</span>
-  </section>
-
-  <!-- 17. Melhorias futuras -->
-  <section class="slide" aria-label="Melhorias futuras">
-    <h2>Próximos passos</h2>
+  <!-- Problemas e próximos passos -->
+  <section class="slide" aria-label="Problemas e próximos passos">
+    <h2>O que aprendemos e o que vem depois</h2>
     <div class="colunas">
       <div>
-        <h3>Ganhar o ponto de tempo que faltou</h3>
-        <ul>
-          <li>Velocidade maior nos corredores largos e controladores mais suaves (Regulated Pure Pursuit ou MPPI).</li>
-          <li>Ordem de execução pelo comprimento real dos caminhos do Nav2, mantendo o plano enviado no critério do avaliador.</li>
-        </ul>
+        <h3>Problemas que mudaram o projeto</h3>
+        <table class="tabela" style="font-size:21px">
+          <tr><td>Odometria que não errava</td><td>plugin no modo encoder, com deriva real</td></tr>
+          <tr><td>Duas fontes para a mesma TF</td><td>só o EKF publica <code>odom → base_footprint</code></td></tr>
+          <tr><td>Frames <code>map</code> e <code>world</code> desalinhados</td><td>robô sempre nasce em <code>HOME</code>, virado para +x</td></tr>
+          <tr><td>Simulação lenta</td><td>tempo limite por meta de 90 para 180 s</td></tr>
+          <tr><td>Tempo do avaliador contando após o fim</td><td>nenhuma consulta de pontuação depois do <code>FINISHED</code></td></tr>
+        </table>
       </div>
       <div>
-        <h3>Deixar o robô mais esperto</h3>
+        <h3>Próximos passos</h3>
         <ul>
-          <li><code>collision_monitor</code> para reduzir a velocidade perto dos obstáculos móveis.</li>
+          <li>Ganhar o ponto de tempo: mais velocidade nos corredores largos e um controlador mais suave (Regulated Pure Pursuit ou MPPI).</li>
+          <li><code>collision_monitor</code> para frear perto dos obstáculos móveis.</li>
           <li>Marcadores ArUco nas estações, usando a câmera para confirmar a chegada.</li>
-          <li>Árvore publicada com <code>py_trees_ros</code> para acompanhar a missão ao vivo.</li>
         </ul>
       </div>
     </div>
-    <span class="corredor">17</span>
+    <span class="corredor"></span>
   </section>
 
   <!-- 18. Encerramento -->
@@ -576,7 +566,7 @@
       <span>Matheus Ferreira Miranda da Paixão</span>
     </div>
     <p class="link">Código, documentação e vídeo: <a href="https://github.com/BiaMouraa/robotica/tree/atividade_final">github.com/BiaMouraa/robotica</a>, branch <code>atividade_final</code></p>
-    <span class="corredor">18</span>
+    <span class="corredor"></span>
   </section>
 
 </main>
@@ -584,7 +574,8 @@
 <div class="barra-progresso" id="progresso"></div>
 <nav class="controles" aria-label="Navegação dos slides">
   <button type="button" id="anterior" aria-label="Slide anterior">‹</button>
-  <span class="contador" id="contador">1 / 18</span>
+  <span class="contador" id="contador">1</span>
+  <span class="relogio" id="relogio" title="Tempo de apresentação (tecla T zera)">00:00</span>
   <button type="button" id="proximo" aria-label="Próximo slide">›</button>
   <button type="button" id="tela" aria-label="Tela cheia (tecla F)" title="Tela cheia (tecla F). Navegue com as setas ou a barra de espaço.">⛶</button>
 </nav>
@@ -645,6 +636,16 @@
   /* ---------- Navegação ---------- */
   const palco = document.getElementById("palco");
   const slides = [...document.querySelectorAll(".slide")];
+  slides.forEach((sl, i) => { const c = sl.querySelector(".corredor"); if (c) c.textContent = String(i + 1).padStart(2, "0"); });
+  /* Cronômetro discreto: começa no primeiro avanço de slide; T zera */
+  const relogio = document.getElementById("relogio");
+  let inicio = null;
+  setInterval(() => {
+    if (inicio === null) return;
+    const t = Math.floor((Date.now() - inicio) / 1000);
+    relogio.textContent = `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+    relogio.classList.toggle("estourou", t >= 15 * 60);
+  }, 500);
   const contador = document.getElementById("contador");
   const progresso = document.getElementById("progresso");
   let atual = 0;
@@ -654,6 +655,7 @@
     palco.style.transform = `scale(${s}) translate(-50%, -50%)`;
   }
   function ir(n) {
+    if (inicio === null && n !== 0) inicio = Date.now();
     atual = Math.max(0, Math.min(slides.length - 1, n));
     slides.forEach((s, i) => { s.classList.toggle("ativo", i === atual); s.setAttribute("aria-hidden", i !== atual); });
     contador.textContent = `${atual + 1} / ${slides.length}`;
@@ -669,6 +671,7 @@
     else if (e.key === "Home") ir(0);
     else if (e.key === "End") ir(slides.length - 1);
     else if (e.key === "f" || e.key === "F") telaCheia();
+    else if (e.key === "t" || e.key === "T") { inicio = null; relogio.textContent = "00:00"; relogio.classList.remove("estourou"); }
   });
   document.getElementById("anterior").onclick = () => ir(atual - 1);
   document.getElementById("proximo").onclick = () => ir(atual + 1);
@@ -679,6 +682,7 @@
 
   ajustar();
   ir((parseInt(location.hash.slice(1), 10) || 1) - 1);
+  inicio = null; relogio.textContent = "00:00";
 })();
 </script>
 </body>
