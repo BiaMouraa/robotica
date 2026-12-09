@@ -67,10 +67,22 @@ Este repositório reúne o trabalho da disciplina de Robótica. Ao longo do seme
 14. [Evolução das práticas](#evolução-das-práticas)
 15. [Problemas encontrados e lições](#problemas-encontrados-e-lições)
 16. [Melhorias futuras](#melhorias-futuras)
-17. [Equipe](#equipe)
+17. [Equipe e o que cada integrante fez](#equipe)
 18. [Estrutura do repositório](#estrutura-do-repositório)
 19. [Referências](#referências)
 20. [Licença](#licença)
+
+### Onde encontrar cada item da entrega
+
+| Item pedido | Onde está |
+|---|---|
+| Código comentado | Todo o código está comentado em português, com a explicação das decisões tomadas em cada módulo ([`meu_robo_description/`](meu_robo_description), [`launch/`](launch), [`config/`](config), [`urdf/`](urdf), [`test/`](test)) |
+| Como compilar e executar (dependências etc.) | [Instalação](#instalação) e [Execução](#execução) |
+| Papel de cada prática na tarefa final | [Evolução das práticas](#evolução-das-práticas) |
+| Vídeo de uma execução de sucesso e pontuação | [Demonstração e resultado](#demonstração-e-resultado) |
+| Principais problemas encontrados | [Problemas encontrados e lições](#problemas-encontrados-e-lições) |
+| O que pode ser melhorado e como | [Melhorias futuras](#melhorias-futuras) |
+| O que cada integrante fez | [O que cada integrante fez](#o-que-cada-integrante-fez) |
 
 ---
 
@@ -1107,7 +1119,16 @@ O Gazebo Classic não roda no macOS, e parte do desenvolvimento foi feita nesse 
   </tr>
 </table>
 
-<p align="center">Todo o projeto, das práticas à tarefa final, foi desenvolvido em conjunto pela equipe.</p>
+### O que cada integrante fez
+
+O projeto final foi dividido em quatro frentes, que se encaixam na arquitetura descrita acima:
+
+| Integrante | Frente na tarefa final | O que fez |
+|---|---|---|
+| Aurélio Batista Maciel Filho | Integração com o desafio e execução oficial | Preparou o workspace com o `warehouse_task_challenge` e o mundo da AWS, configurou o `challenge.yaml` (nome do robô, envio de plano e evento dinâmico) e o `galpao.launch.py`, que insere o robô em `HOME` alinhado ao frame do avaliador. Conduziu a execução oficial no Gazebo, gravou o vídeo e analisou a pontuação obtida. |
+| Beatriz Moura Almeida | Robô, sensores e estimação de estado | Adaptou o modelo xacro e os ruídos para o galpão (odometria por encoder com viés, IMU, lidar e GPS), ajustou o `sensor_prep_node` (velocidade com sinal e ruído na orientação da IMU) e configurou o EKF do galpão (`ekf_galpao.yaml`), garantindo uma única fonte para `odom → base_footprint`. Montou o `tarefa_final.launch.py`, que sobe toda a pilha do robô em um único comando. |
+| Matheus de Mendonça Barbosa | Mapa, navegação e decisão | Construiu o mapa do galpão com o `slam_toolbox` e configurou o Nav2 (AMCL, NavFn, DWB e costmaps), incluindo os pontos de aproximação para as estações próximas das estantes. Implementou a árvore de comportamentos do `mission_bt` e o planejador exato das tarefas (`mission_planner.py`). |
+| Matheus Ferreira Miranda da Paixão | Replanejamento, robustez, testes e documentação | Implementou o tratamento do evento dinâmico e as proteções da missão: estado da prova (`mission_state.py`), janela de proteção em torno do bloqueio, confirmação e reenvio de comandos, cancelamento das metas do Nav2 e plano de contingência. Escreveu os testes unitários e o teste de integração sem Gazebo, fez a validação em Docker e produziu a documentação e a apresentação do projeto. |
 
 
 ---
