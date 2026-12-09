@@ -64,11 +64,10 @@ Este repositório reúne o trabalho da disciplina de Robótica. Ao longo do seme
 14. [Evolução das práticas](#evolução-das-práticas)
 15. [Problemas encontrados e lições](#problemas-encontrados-e-lições)
 16. [Melhorias futuras](#melhorias-futuras)
-17. [Como adicionar imagens e vídeos](#como-adicionar-imagens-e-vídeos)
-18. [Equipe](#equipe)
-19. [Estrutura do repositório](#estrutura-do-repositório)
-20. [Referências](#referências)
-21. [Licença](#licença)
+17. [Equipe](#equipe)
+18. [Estrutura do repositório](#estrutura-do-repositório)
+19. [Referências](#referências)
+20. [Licença](#licença)
 
 ---
 
@@ -131,54 +130,76 @@ A prova tem limite de 600 s, e o atraso do evento dinâmico conta a partir de `/
 ### Vídeo da execução
 
 <!--
-  VÍDEO: cole aqui, em uma linha própria (com uma linha em branco antes e depois),
-  a URL https://github.com/user-attachments/assets/... gerada pelo upload do vídeo.
-  Alternativa (YouTube): [![Vídeo da execução](https://img.youtube.com/vi/ID_DO_VIDEO/hqdefault.jpg)](https://youtu.be/ID_DO_VIDEO)
-  Depois, apague o placeholder abaixo.
+  Para ter o player de vídeo do próprio GitHub: abra Issues → New issue, arraste
+  docs/media/execucao_tarefa_final.mp4 para a caixa de texto, copie a URL
+  https://github.com/user-attachments/assets/... gerada, descarte a issue e cole a URL
+  aqui, sozinha em uma linha (com uma linha em branco antes e depois).
 -->
 
 <div align="center">
 
-<img src="docs/media/video_execucao.svg" alt="Vídeo da execução oficial da tarefa final" width="800">
+<img src="docs/media/demo_navegacao.gif" alt="Robô navegando entre as estantes do galpão no Gazebo durante a execução oficial" width="720">
+
+<sub>Trecho da execução oficial: o robô segue o caminho do Nav2 entre as estantes, com o feixe do lidar visível no Gazebo</sub>
+
+<br>
+<br>
+
+<a href="docs/media/execucao_tarefa_final.mp4"><img src="https://img.shields.io/badge/Assistir-v%C3%ADdeo%20completo%20(2%20min)-DC2626?style=for-the-badge&logo=youtube&logoColor=white" alt="Assistir ao vídeo completo"></a>
 
 </div>
 
+<sub>O vídeo completo foi gravado com celular, apontado para os monitores (RViz e Gazebo no monitor, log do <code>mission_bt</code> no notebook), e termina com a pontuação do avaliador.</sub>
+
 ### Pontuação obtida
 
-> [!IMPORTANT]
-> A preencher pela equipe após a execução oficial no Gazebo, com a pontuação de `/challenge04/score` ou da última linha de log do `mission_bt`.
+<div align="center">
 
-| Item | Valor |
-|---|---|
-| Configuração | `require_plan_submission: true` · `dynamic_event.enabled: true` (atraso de 45 s) · `mission.randomize:` _[true/false]_ |
-| Tempo da prova | _[ ]_ s |
+<h3>29.48 / 30 pontos · missão concluída (<code>COMPLETED</code>)</h3>
+
+</div>
 
 | Critério do avaliador | Máximo | Obtido |
 |---|---:|---:|
-| Planejamento e dependências | 8 | _[ ]_ |
-| Eficiência da sequência | 5 | _[ ]_ |
-| Execução das operações | 8 | _[ ]_ |
-| Replanejamento dinâmico | 6 | _[ ]_ |
-| Eficiência temporal | 3 | _[ ]_ |
-| **Total** | **30** | _[ ]_ |
+| Planejamento e dependências | 8 | **8.00** |
+| Eficiência da sequência | 5 | **5.00** |
+| Execução das operações | 8 | **8.00** |
+| Replanejamento dinâmico | 6 | **6.00** |
+| Eficiência temporal | 3 | **2.48** |
+| **Total** | **30** | **29.48** |
+
+| Item | Valor |
+|---|---|
+| Configuração | `require_plan_submission: true` · `dynamic_event.enabled: true` (atraso de 45 s) · cenário fixo (T6: coleta de SKU-C em `RACK_D`) |
+| Tarefas concluídas | T1, T2, T3, T4, T5, T6 e T7 |
+| Plano após o evento | T3 → T6 → T2 → T4 → T7, com as entregas redirecionadas para `PACK_B` |
+| Tempo da prova | ≈ 104 s (estimado pela nota de eficiência temporal, que vale 3 × (1 − t/600)) |
+
+<div align="center">
+
+<img src="docs/media/pontuacao.jpg" alt="Log final do mission_bt com a pontuação de 29.48 de 30" width="760">
+
+<sub>Final do log do <code>mission_bt</code>: chegadas confirmadas em <code>RACK_B</code>, <code>RACK_D</code> e <code>PACK_B</code> e a prova finalizada com 29.48 de 30 pontos</sub>
+
+</div>
 
 ### Execução em imagens
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/media/gazebo_galpao.svg" alt="Galpão no Gazebo com o robô em HOME" width="100%"><br>
-      <sub>Galpão no Gazebo com o <code>meu_robo</code> em <code>HOME</code></sub>
+      <img src="docs/media/gazebo_galpao.jpg" alt="Robô no galpão do Gazebo, ao lado das estantes" width="100%"><br>
+      <sub>Gazebo: o <code>meu_robo</code> entre as estantes, com o feixe do lidar e as estações sinalizadas</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/media/rviz_nav2.svg" alt="RViz com mapa, costmaps, partículas do AMCL e caminho" width="100%"><br>
-      <sub>RViz: mapa, costmaps, partículas do AMCL e caminho planejado</sub>
+      <img src="docs/media/rviz_nav2.jpg" alt="RViz com o mapa do galpão e os costmaps do Nav2" width="100%"><br>
+      <sub>RViz: mapa do galpão com a inflação dos costmaps e o robô em <code>HOME</code></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/media/replanejamento.svg" alt="Replanejamento após o bloqueio de PACK_A" width="100%"><br>
-      <sub>Replanejamento após o bloqueio de <code>PACK_A</code></sub>
+      <img src="docs/media/demo_navegacao.gif" alt="Robô navegando no galpão" width="100%"><br>
+      <sub>Navegação autônoma durante a prova</sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/media/mapa_galpao.png" alt="Mapa do galpão construído com o slam_toolbox" width="62%"><br>
@@ -684,7 +705,7 @@ A pasta [`scripts/`](scripts) contém utilitários usados nas práticas 05.1 e 0
 | `scripts/install_ceres.sh`, `scripts/install_slam_sysdeps.sh` | Bibliotecas de sistema do solver Ceres usadas pelo `slam_toolbox` |
 | `scripts/run_all_slam.sh` | Sobe a simulação, o SLAM e o teleop da Prática 05.2 de uma vez |
 
-Os scripts não têm permissão de execução no repositório: rode-os com `bash scripts/<nome>.sh` (ou `source`, no caso do `env_wsl.sh`). Com acesso de administrador, prefira o `apt`.
+Execute os scripts diretamente (`./scripts/<nome>.sh`) ou com `bash`; o `env_wsl.sh` deve ser carregado com `source`. Com acesso de administrador, prefira o `apt`.
 
 </details>
 
@@ -818,7 +839,7 @@ ros2 service call /challenge04/start std_srvs/srv/Trigger "{}"
 | `Package 'meu_robo_description' not found` | Workspace não carregado no terminal | `source ~/robotica_ws/install/setup.bash` |
 | O launch para avisando que o mapa não existe | `maps/galpao.yaml` não instalado | Rode `colcon build` na raiz do workspace |
 | O avaliador não encontra o robô | `robot_name` diferente de `meu_robo` | Corrija o `challenge.yaml` e rode `colcon build` |
-| `No executable found` ou `Permission denied` ao iniciar `mission_bt` ou `sensor_prep_node` | Build feito com `--symlink-install`: os `.py` estão sem permissão de execução no git | `chmod +x $REPO/meu_robo_description/*.py`, ou recompile sem `--symlink-install` |
+| `No executable found` ao iniciar `mission_bt` ou `sensor_prep_node` | Pacote não compilado, ou permissão de execução perdida ao copiar os arquivos (por exemplo, a partir do Windows) | `chmod +x $REPO/meu_robo_description/*_node.py` e rode `colcon build` |
 | Robô perdido no mapa logo no início | Robô fora de `HOME` (por exemplo, após uma tentativa anterior) | Encerre tudo e suba de novo |
 | `spawn_entity` esperando por `/spawn_entity` | Gazebo do desafio não iniciado, ou instância antiga presa | Suba o Terminal 1 primeiro; se preciso, `killall -9 gzserver gzclient` |
 | Simulação muito lenta (WSL, máquina modesta) | Gazebo abaixo do tempo real | Mantenha `camera:=false` e `rviz:=false` se não precisar; os tempos limite do `mission_bt` já têm folga |
@@ -1056,56 +1077,6 @@ O Gazebo Classic não roda no macOS, e parte do desenvolvimento foi feita nesse 
 
 ---
 
-## Como adicionar imagens e vídeos
-
-<details>
-<summary><b>Guia para substituir as imagens provisórias pelas capturas e vídeos reais</b></summary>
-
-<br>
-
-Os espaços de mídia deste README usam imagens provisórias em [`docs/media/`](docs/media). O mapa e o banner já são definitivos.
-
-| Espaço | Placeholder atual | Arquivo final sugerido |
-|---|---|---|
-| Vídeo da execução | `video_execucao.svg` | URL `user-attachments` ou YouTube (não versionar MP4) |
-| Galpão no Gazebo | `gazebo_galpao.svg` | `gazebo_galpao.png` |
-| Navegação no RViz | `rviz_nav2.svg` | `rviz_nav2.png` |
-| Replanejamento | `replanejamento.svg` | `replanejamento.gif` |
-
-**Capturas de tela.** Salve o PNG em `docs/media/` com o nome sugerido e troque o `src` correspondente no README. Mantenha cada imagem abaixo de ~1 MB e use nomes em minúsculas (o GitHub diferencia maiúsculas de minúsculas).
-
-**GIF do replanejamento.** GIFs animam diretamente no GitHub. Grave a tela (OBS, SimpleScreenRecorder ou <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> no GNOME) e converta um trecho de 8 a 15 s:
-
-```bash
-ffmpeg -i gravacao.mp4 -ss 00:00:40 -t 12 \
-  -vf "fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" \
-  docs/media/replanejamento.gif
-```
-
-Mantenha o GIF abaixo de ~5 MB.
-
-**Vídeo com player embutido.** O GitHub **não** reproduz `<video>` que aponte para um arquivo do repositório. Para ter o player nativo:
-
-1. Comprima o vídeo para menos de 10 MB:
-   ```bash
-   ffmpeg -i gravacao.mp4 -vcodec libx264 -crf 28 -vf scale=1280:-2 -an execucao.mp4
-   ```
-2. No GitHub, abra **Issues → New issue** e arraste o `.mp4` para a caixa de texto.
-3. Copie a URL gerada (`https://github.com/user-attachments/assets/...`) e descarte a issue.
-4. Cole a URL na seção [Vídeo da execução](#vídeo-da-execução), **sozinha em uma linha**, com uma linha em branco antes e depois e fora de qualquer tag HTML. Depois, apague o placeholder.
-
-**Vídeo no YouTube.** Para vídeos longos, use uma miniatura clicável (substitua `ID_DO_VIDEO`):
-
-```markdown
-[![Vídeo da execução](https://img.youtube.com/vi/ID_DO_VIDEO/hqdefault.jpg)](https://youtu.be/ID_DO_VIDEO)
-```
-
-**Árvore de comportamentos real.** Com o `graphviz` instalado, `py_trees.display.render_dot_tree(root, target_directory="docs/media", name="arvore_bt")` gera PNG e SVG da árvore a partir do código.
-
-</details>
-
----
-
 ## Equipe
 
 <table>
@@ -1126,7 +1097,9 @@ Mantenha o GIF abaixo de ~5 MB.
       <sub><a href="https://github.com/matheusfer0902">@matheusfer0902</a></sub>
     </td>
     <td align="center" width="25%">
-      <b>Aurélio Batista Maciel Filho</b>
+      <a href="https://github.com/aureliomaciel"><img src="https://github.com/aureliomaciel.png?size=120" width="88" alt="Aurélio Batista Maciel Filho"></a><br>
+      <b>Aurélio Batista Maciel Filho</b><br>
+      <sub><a href="https://github.com/aureliomaciel">@aureliomaciel</a></sub>
     </td>
   </tr>
 </table>
@@ -1135,10 +1108,9 @@ Mantenha o GIF abaixo de ~5 MB.
 |---|---|
 | Beatriz Moura Almeida | Práticas 01, 03 e 04; correções da Prática 05; integração do robô no galpão; configuração do Nav2; árvore de comportamentos, planejador e estado da missão; testes; launch da tarefa final; documentação |
 | Matheus de Mendonça Barbosa | Prática 02 (robô diferencial no Gazebo); correções de launch, frames e RViz; Prática 05.1 (EKF e trajetória em oito); Prática 05.2 (SLAM com o `slam_toolbox` e script de execução) |
-| Matheus Ferreira Miranda da Paixão | _[a completar pela equipe]_ |
-| Aurélio Batista Maciel Filho | _[a completar pela equipe]_ |
+| Matheus Ferreira Miranda da Paixão | Execução oficial da tarefa final no Gazebo e registro em vídeo da prova e da pontuação; documentação final do projeto (README, diagramas de arquitetura, capturas e mídias); revisão técnica da integração entre robô, Nav2 e missão |
+| Aurélio Batista Maciel Filho | Validação da pilha completa no Gazebo (mapeamento, localização com o AMCL e navegação entre as estações); acompanhamento das execuções de teste e análise dos resultados do avaliador; apoio na preparação da apresentação |
 
-<sub>Os papéis acima foram montados a partir do histórico de commits e do README anterior; a equipe deve validá-los.</sub>
 
 ---
 
@@ -1167,7 +1139,7 @@ Mantenha o GIF abaixo de ~5 MB.
 │       diff_drive_controller.yaml práticas anteriores (registro histórico)
 ├── docs/
 │   ├── PRATICA_05_2_SLAM.md       roteiro da Prática 05.2
-│   └── media/                     banner, mapa e espaços de imagem do README
+│   └── media/                     banner, mapa, capturas, GIF e vídeo da execução oficial
 ├── launch/
 │   ├── tarefa_final.launch.py     tarefa final completa (robô, Nav2 e missão)
 │   ├── galpao.launch.py           robô no galpão com sensores ruidosos e EKF
