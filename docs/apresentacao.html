@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transporte de pacotes em um galpão com ROS 2 · Apresentação</title>
+<style>
+  :root {
+    --piso: #2B3990;      /* azul do piso do galpão */
+    --piso-claro: #4757C4;
+    --tinta: #141A3A;     /* texto e contornos */
+    --amarelo: #F2C230;   /* amarelo de segurança das estantes */
+    --papelao: #C8894A;   /* caixas */
+    --etiqueta: #F5F3EA;  /* papel de etiqueta */
+    --bloqueio: #D64545;  /* só para o evento dinâmico */
+    --cinza: #8A90A8;
+    --display: "Bahnschrift", "DIN Condensed", "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+    --texto: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --codigo: "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0E1330; overflow: hidden; }
+  body { font-family: var(--texto); color: var(--tinta); -webkit-font-smoothing: antialiased; }
+
+  /* Palco 16:9 fixo, escalado para caber na janela */
+  .palco { position: fixed; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: 0 0; }
+  .slide {
+    position: absolute; inset: 0; padding: 72px 96px 72px 136px;
+    background: var(--etiqueta); overflow: hidden;
+    visibility: hidden; opacity: 0; transition: opacity .35s ease;
+  }
+  .slide.ativo { visibility: visible; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+
+  /* Faixa de corredor à esquerda: marca do piso + número do slide (é uma sequência) */
+  .slide::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 56px;
+    background: repeating-linear-gradient(-45deg, var(--amarelo) 0 22px, var(--tinta) 22px 44px);
+  }
+  .slide .corredor {
+    position: absolute; left: 72px; bottom: 56px; font-family: var(--display); font-weight: 700;
+    font-size: 22px; color: var(--cinza); letter-spacing: .02em; writing-mode: vertical-rl; transform: rotate(180deg);
+  }
+  .slide.escuro { background: var(--piso); color: var(--etiqueta); }
+  .slide.escuro .corredor { color: #AEB6E8; }
+
+  h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.02; font-stretch: condensed; }
+  h2 { font-size: 64px; margin-bottom: 36px; max-width: 1200px; }
+  h3 { font-size: 30px; margin-bottom: 14px; }
+  p, li { font-size: 25px; line-height: 1.42; max-width: 62ch; }
+  ul { list-style: none; }
+  li { position: relative; padding-left: 30px; margin-bottom: 14px; }
+  li::before { content: ""; position: absolute; left: 0; top: .55em; width: 14px; height: 14px; background: var(--amarelo); border: 2px solid var(--tinta); }
+  .escuro li::before { border-color: var(--etiqueta); }
+  code { font-family: var(--codigo); font-size: .86em; background: rgba(20,26,58,.07); padding: 1px 6px; border-radius: 4px; }
+  .escuro code { background: rgba(245,243,234,.14); }
+  .nota { font-size: 20px; color: #4A5175; }
+  .escuro .nota { color: #C9CFF2; }
+
+  .colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+  .colunas.d3 { grid-template-columns: 1.15fr .85fr; }
+  .colunas.e3 { grid-template-columns: .85fr 1.15fr; }
+
+  /* Código de estação no estilo de placa do galpão */
+  .estacao {
+    display: inline-block; font-family: var(--display); font-weight: 700; font-size: .9em;
+    background: var(--amarelo); color: var(--tinta); padding: 0 8px; border: 2px solid var(--tinta); border-radius: 3px; line-height: 1.25;
+  }
+  .estacao.bloq { background: var(--bloqueio); color: #fff; border-color: #7A1F1F; text-decoration: line-through; }
+  .estacao.alt { background: #fff; }
+
+  /* Etiquetas de expedição para as tarefas */
+  .etiquetas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 8px; }
+  .etq { background: #fff; border: 2px solid var(--tinta); border-radius: 6px; padding: 14px 16px 16px; position: relative; }
+  .etq .id { font-family: var(--display); font-weight: 700; font-size: 44px; line-height: 1; }
+  .etq .op { font-size: 19px; margin: 6px 0 10px; }
+  .etq .dep { font-size: 16px; color: #4A5175; margin-top: 10px; }
+  .etq::after { content: ""; position: absolute; right: 12px; top: 14px; width: 38px; height: 22px;
+    background: repeating-linear-gradient(90deg, var(--tinta) 0 2px, transparent 2px 4px, var(--tinta) 4px 5px, transparent 5px 8px); }
+  .etq.nova { border-style: dashed; background: #FFF7DD; }
+
+  .tabela { width: 100%; border-collapse: collapse; font-size: 22px; }
+  .tabela th { font-family: var(--display); font-weight: 700; text-align: left; font-size: 22px; padding: 10px 14px; border-bottom: 3px solid var(--tinta); }
+  .tabela td { padding: 11px 14px; border-bottom: 1px solid rgba(20,26,58,.18); vertical-align: top; line-height: 1.3; }
+  .escuro .tabela th { border-color: var(--etiqueta); }
+  .escuro .tabela td { border-color: rgba(245,243,234,.2); }
+  .tabela td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Capa */
+  .capa { display: grid; grid-template-columns: 1fr 560px; gap: 48px; padding-right: 72px; }
+  .capa h1 { font-size: 92px; letter-spacing: -.01em; margin: 30px 0 24px; }
+  .capa .linha { font-size: 28px; line-height: 1.4; max-width: 30ch; color: #DDE1FA; }
+  .capa .equipe { margin-top: 36px; font-size: 22px; line-height: 1.55; color: #fff; }
+  .capa .curso { font-size: 20px; color: #AEB6E8; margin-top: 18px; }
+  .capa .selo { display: inline-block; font-family: var(--display); font-weight: 700; font-size: 24px; background: var(--amarelo); color: var(--tinta); padding: 6px 16px; border-radius: 4px; }
+
+  /* Planta do galpão (SVG gerado a partir das coordenadas reais) */
+  .planta { width: 100%; height: auto; display: block; }
+  .planta-moldura { background: #fff; border: 3px solid var(--tinta); border-radius: 10px; padding: 10px; }
+  .escuro .planta-moldura { border-color: var(--amarelo); }
+
+  /* Resultado */
+  .placar { display: grid; grid-template-columns: 520px 1fr; gap: 64px; align-items: center; }
+  .placar .total { font-family: var(--display); font-weight: 700; font-size: 220px; line-height: .9; color: var(--amarelo); }
+  .placar .de { font-family: var(--display); font-size: 48px; color: #DDE1FA; margin-top: 8px; }
+  .placar .status { font-size: 24px; margin-top: 26px; color: #fff; }
+  .barra { margin-bottom: 22px; }
+  .barra .rot { display: flex; justify-content: space-between; font-size: 22px; margin-bottom: 8px; }
+  .barra .rot b { font-family: var(--display); font-size: 26px; }
+  .barra .trilho { height: 22px; background: rgba(245,243,234,.18); border-radius: 3px; overflow: hidden; }
+  .barra .cheio { height: 100%; background: var(--amarelo); }
+
+  /* Mídia */
+  .foto { width: 100%; display: block; border: 3px solid var(--tinta); border-radius: 8px; background: var(--tinta); }
+  .legenda { font-size: 18px; color: #4A5175; margin-top: 10px; line-height: 1.35; }
+  .escuro .legenda { color: #C9CFF2; }
+
+  /* Fluxo da arquitetura */
+  .fluxo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; align-items: stretch; margin-top: 10px; }
+  .no { background: #fff; border: 2px solid var(--tinta); border-radius: 8px; padding: 20px 18px; position: relative; margin-right: 34px; min-height: 210px; }
+  .no:last-child { margin-right: 0; }
+  .no:not(:last-child)::after { content: ""; position: absolute; right: -32px; top: 50%; width: 28px; height: 3px; background: var(--tinta); }
+  .no:not(:last-child)::before { content: ""; position: absolute; right: -34px; top: calc(50% - 7px); border: 8px solid transparent; border-left: 10px solid var(--tinta); }
+  .no b { display: block; font-family: var(--display); font-size: 31px; margin-bottom: 10px; }
+  .no span { font-size: 20px; line-height: 1.35; display: block; color: #3A4166; }
+  .no.sim { background: #E8EAF8; }
+  .no.decide { background: var(--amarelo); }
+  .faixa-topicos { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 10px; }
+  .faixa-topicos div { font-family: var(--codigo); font-size: 17px; color: #4A5175; padding-right: 34px; }
+  .camadas { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 72px; }
+  .camada { border-left: 8px solid var(--piso); padding: 6px 0 6px 20px; }
+  .camada h3 { font-size: 32px; margin-bottom: 10px; }
+  .camada p { font-size: 24px; }
+
+  /* Árvore de comportamentos */
+  .arvore { font-size: 22px; line-height: 1.32; }
+  .arvore ul { padding-left: 34px; border-left: 3px solid var(--tinta); margin-left: 12px; }
+  .arvore > ul { border: 0; padding: 0; margin: 0; }
+  .arvore li { padding-left: 0; margin: 8px 0; max-width: none; font-size: 22px; }
+  .arvore li::before { display: none; }
+  .arvore .tipo { display: inline-block; font-family: var(--display); font-weight: 700; font-size: 17px; padding: 1px 8px; border-radius: 3px; margin-right: 10px; vertical-align: 2px; }
+  .t-seq { background: var(--piso); color: #fff; }
+  .t-sel { background: var(--amarelo); color: var(--tinta); border: 1px solid var(--tinta); }
+  .t-cond { background: #fff; border: 1px solid var(--tinta); }
+  .t-acao { background: var(--papelao); color: #fff; }
+  .t-dec { background: #E8EAF8; border: 1px solid var(--tinta); }
+
+  /* Linha do tempo das práticas (sequência real) */
+  .trilha { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; margin-top: 30px; position: relative; }
+  .trilha::before { content: ""; position: absolute; left: 0; right: 0; top: 34px; height: 6px; background: repeating-linear-gradient(90deg, var(--amarelo) 0 26px, transparent 26px 40px); }
+  .marco { position: relative; padding-right: 22px; }
+  .marco .pino { width: 74px; height: 74px; border-radius: 50%; background: var(--etiqueta); border: 4px solid var(--amarelo); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 24px; color: var(--tinta); position: relative; }
+  .marco.final .pino { background: var(--amarelo); }
+  .marco h3 { margin-top: 20px; font-size: 26px; }
+  .marco p { font-size: 18px; line-height: 1.35; }
+
+  /* Linha do tempo do evento */
+  .evento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 8px; }
+  .passo { border-top: 6px solid var(--piso); padding-top: 14px; }
+  .passo.vermelho { border-color: var(--bloqueio); }
+  .passo h3 { font-size: 25px; margin-bottom: 6px; }
+  .passo p { font-size: 19px; line-height: 1.35; }
+
+  /* Números de validação */
+  .numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 10px; }
+  .numero { border-top: 6px solid var(--amarelo); padding-top: 18px; }
+  .numero .n { font-family: var(--display); font-weight: 700; font-size: 160px; line-height: 1; }
+  .numero h3 { font-size: 32px; margin: 14px 0 12px; }
+  .numero p { font-size: 23px; line-height: 1.4; }
+
+  /* Encerramento */
+  .fim h1 { font-size: 150px; margin: 40px 0 20px; color: var(--amarelo); }
+  .fim .equipe { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 10px 64px; font-size: 26px; margin-top: 40px; }
+  .fim .link { margin-top: 56px; font-size: 22px; color: #DDE1FA; }
+  .fim .link a { color: #fff; }
+
+  /* Navegação */
+  .barra-progresso { position: fixed; left: 0; bottom: 0; height: 5px; background: var(--amarelo); transition: width .3s ease; z-index: 5; }
+  .controles { position: fixed; right: 18px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 5; font-family: var(--display); color: #AEB6E8; font-size: 18px; }
+  .controles button { font: inherit; font-size: 20px; width: 40px; height: 40px; border-radius: 6px; border: 2px solid #4757C4; background: rgba(14,19,48,.75); color: #fff; cursor: pointer; }
+  .controles button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+  .controles .contador { min-width: 70px; text-align: center; }
+  
+  @media print {
+    @page { size: 1600px 900px; margin: 0; }
+    html, body { overflow: visible; background: #fff; }
+    .palco { position: static; transform: none !important; }
+    .slide { position: relative; visibility: visible; opacity: 1; page-break-after: always; break-after: page; width: 1600px; height: 900px; }
+    .barra-progresso, .controles { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<main class="palco" id="palco" aria-live="polite">
+
+  <!-- 1. Capa -->
+  <section class="slide escuro capa" aria-label="Capa">
+    <div>
+      <span class="selo">Atividade final de Robótica</span>
+      <h1>Transporte de pacotes em um galpão com ROS&nbsp;2</h1>
+      <p class="linha">Um robô que planeja a missão, navega entre estantes e replaneja quando uma área de expedição é bloqueada, com todos os sensores sob ruído.</p>
+      <div class="equipe">
+        Aurélio Batista Maciel Filho<br>
+        Beatriz Moura Almeida<br>
+        Matheus de Mendonça Barbosa<br>
+        Matheus Ferreira Miranda da Paixão
+      </div>
+      <p class="curso">Engenharia da Computação, Centro de Informática, UFPB, 2026.2</p>
+    </div>
+    <div style="align-self:center">
+      <div class="planta-moldura"><svg class="planta" data-planta="capa" role="img" aria-label="Planta do galpão com a rota executada na prova"></svg></div>
+      <p class="legenda">Mapa real do galpão com a rota da execução oficial</p>
+    </div>
+    <span class="corredor">01</span>
+  </section>
+
+  <!-- 2. O desafio -->
+  <section class="slide" aria-label="O desafio">
+    <h2>O desafio: cinco tarefas, dependências e um bloqueio no meio da prova</h2>
+    <div class="etiquetas">
+      <div class="etq"><div class="id">T1</div><div class="op">Coletar SKU-A</div><span class="estacao">RACK_A</span><div class="dep">sem dependência</div></div>
+      <div class="etq"><div class="id">T2</div><div class="op">Entregar SKU-A</div><span class="estacao">PACK_A</span><div class="dep">depois de T1</div></div>
+      <div class="etq"><div class="id">T3</div><div class="op">Coletar SKU-B</div><span class="estacao">RACK_B</span><div class="dep">sem dependência</div></div>
+      <div class="etq"><div class="id">T4</div><div class="op">Entregar SKU-B</div><span class="estacao">PACK_A</span><div class="dep">depois de T3</div></div>
+      <div class="etq"><div class="id">T5</div><div class="op">Inspecionar</div><span class="estacao">AUDIT</span><div class="dep">sem dependência</div></div>
+    </div>
+    <div class="colunas" style="margin-top:44px">
+      <div>
+        <h3>O evento dinâmico</h3>
+        <p>Aos 45 s, <span class="estacao bloq">PACK_A</span> é bloqueada. As entregas pendentes vão para <span class="estacao alt">PACK_B</span> e entram duas tarefas novas: T6 (coleta) e T7 (entrega, depois de T6). Uma única tentativa de ir à estação bloqueada zera a nota de replanejamento.</p>
+      </div>
+      <div>
+        <h3>Como o avaliador pontua</h3>
+        <table class="tabela">
+          <tr><td>Planejamento e dependências</td><td class="num">8</td></tr>
+          <tr><td>Eficiência da sequência</td><td class="num">5</td></tr>
+          <tr><td>Execução das operações</td><td class="num">8</td></tr>
+          <tr><td>Replanejamento dinâmico</td><td class="num">6</td></tr>
+          <tr><td>Eficiência temporal (limite de 600 s)</td><td class="num">3</td></tr>
+        </table>
+      </div>
+    </div>
+    <span class="corredor">02</span>
+  </section>
+
+  <!-- 3. Resultado -->
+  <section class="slide escuro" aria-label="Resultado">
+    <h2>Resultado da execução oficial</h2>
+    <div class="placar">
+      <div>
+        <div class="total">29.48</div>
+        <div class="de">de 30 pontos</div>
+        <p class="status">Missão concluída, com as sete tarefas (T1 a T7) e nenhuma tentativa de ir à estação bloqueada.</p>
+      </div>
+      <div>
+        <div class="barra"><div class="rot"><span>Planejamento e dependências</span><b>8.00 / 8</b></div><div class="trilho"><div class="cheio" style="width:100%"></div></div></div>
+        <div class="barra"><div class="rot"><span>Eficiência da sequência</span><b>5.00 / 5</b></div><div class="trilho"><div class="cheio" style="width:100%"></div></div></div>
+        <div class="barra"><div class="rot"><span>Execução das operações</span><b>8.00 / 8</b></div><div class="trilho"><div class="cheio" style="width:100%"></div></div></div>
+        <div class="barra"><div class="rot"><span>Replanejamento dinâmico</span><b>6.00 / 6</b></div><div class="trilho"><div class="cheio" style="width:100%"></div></div></div>
+        <div class="barra"><div class="rot"><span>Eficiência temporal</span><b>2.48 / 3</b></div><div class="trilho"><div class="cheio" style="width:82.7%"></div></div></div>
+        <p class="nota" style="margin-top:18px">A única perda está no tempo: cerca de 104 s de prova, pela fórmula 3 × (1 − t/600) do avaliador.</p>
+      </div>
+    </div>
+    <span class="corredor">03</span>
+  </section>
+
+  <!-- 4. A execução -->
+  <section class="slide" aria-label="A execução">
+    <h2>A prova em execução</h2>
+    <div class="colunas d3">
+      <div>
+        <img class="foto" src="media/demo_navegacao.gif" alt="Robô navegando entre as estantes do galpão no Gazebo" style="height:600px;object-fit:cover">
+        <p class="legenda">Gazebo: o robô segue o caminho do Nav2 entre as estantes, com o feixe do lidar visível.</p>
+      </div>
+      <div>
+        <img class="foto" src="media/rviz_nav2.jpg" alt="RViz com o mapa do galpão e os costmaps" style="height:248px;object-fit:cover">
+        <p class="legenda">RViz: mapa com a inflação dos costmaps e o robô em <code>HOME</code>.</p>
+        <img class="foto" src="media/pontuacao.jpg" alt="Log final com a pontuação" style="margin-top:18px;height:248px;object-fit:cover;object-position:left 60%">
+        <p class="legenda">Log do <code>mission_bt</code> ao final: 29.48 de 30.</p>
+      </div>
+    </div>
+    <span class="corredor">04</span>
+  </section>
+
+  <!-- 5. Arquitetura -->
+  <section class="slide" aria-label="Arquitetura">
+    <h2>Da leitura dos sensores ao comando das rodas</h2>
+    <div class="fluxo">
+      <div class="no sim"><b>Gazebo</b><span>galpão, obstáculos móveis e sensores com ruído</span></div>
+      <div class="no"><b>sensor_prep</b><span>velocidade com sinal, IMU com ruído na orientação</span></div>
+      <div class="no"><b>EKF</b><span>funde rodas e IMU em uma odometria contínua</span></div>
+      <div class="no"><b>AMCL</b><span>corrige a deriva comparando o lidar com o mapa</span></div>
+      <div class="no"><b>Nav2</b><span>planeja, segue o caminho e desvia de obstáculos</span></div>
+      <div class="no decide"><b>mission_bt</b><span>decide a próxima tarefa e conversa com o avaliador</span></div>
+    </div>
+    <div class="faixa-topicos">
+      <div>/odom, /imu/data</div><div>/odometry/wheels</div><div>odom → base_footprint</div><div>map → odom</div><div>/cmd_vel</div><div>/challenge04/*</div>
+    </div>
+    <div class="camadas">
+      <div class="camada"><h3>Terminal 1: o desafio</h3><p>O pacote <code>warehouse_task_challenge</code> sobe o Gazebo, o galpão e o avaliador, que conhece a pose verdadeira do robô mas não o move.</p></div>
+      <div class="camada"><h3>Terminal 2: o robô</h3><p>Um único launch deste repositório (<code>tarefa_final.launch.py</code>) sobe o robô, o EKF, o Nav2 com o mapa e o nó de missão.</p></div>
+    </div>
+    <span class="corredor">05</span>
+  </section>
+
+  <!-- 6. Robô e sensores -->
+  <section class="slide" aria-label="Robô e sensores">
+    <h2>O robô percebe o galpão só pelos próprios sensores</h2>
+    <div class="colunas e3">
+      <div>
+        <img class="foto" src="media/gazebo_galpao.jpg" alt="Robô no galpão do Gazebo">
+        <p class="legenda">Robô diferencial de 0.50 × 0.30 m, rodas de 0.20 m, roda de apoio traseira e cerca de 6.2 kg.</p>
+      </div>
+      <div>
+        <table class="tabela">
+          <tr><th>Sensor</th><th>Uso</th><th>Incerteza na prova</th></tr>
+          <tr><td>Lidar 2D, 360°, 10 Hz</td><td>AMCL e costmaps</td><td>σ = 0.04 m</td></tr>
+          <tr><td>Encoders das rodas, 50 Hz</td><td>EKF</td><td>diâmetro 5 % maior: deriva</td></tr>
+          <tr><td>IMU, 100 Hz</td><td>EKF (yaw e giro)</td><td>giro σ = 0.02 rad/s, yaw σ = 0.06 rad</td></tr>
+          <tr><td>GPS, 10 Hz</td><td>convertido, fora da fusão</td><td>σ = 0.10 m</td></tr>
+          <tr><td>Câmera RGB</td><td>desligada no galpão</td><td>alivia o Gazebo</td></tr>
+        </table>
+        <p class="nota" style="margin-top:22px">A pose verdadeira do Gazebo nunca entra no controle nem na localização: ela serve só ao avaliador e a gráficos de comparação.</p>
+      </div>
+    </div>
+    <span class="corredor">06</span>
+  </section>
+
+  <!-- 7. Estimação -->
+  <section class="slide" aria-label="Estimação de estado">
+    <h2>Duas correções empilhadas: EKF na odometria, AMCL no mapa</h2>
+    <div class="colunas">
+      <div>
+        <table class="tabela">
+          <tr><th>Transformação</th><th>Quem publica</th></tr>
+          <tr><td><code>map → odom</code></td><td>AMCL, com o lidar sobre o mapa</td></tr>
+          <tr><td><code>odom → base_footprint</code></td><td>EKF, com rodas e IMU</td></tr>
+          <tr><td><code>base_footprint → sensores</code></td><td>robot_state_publisher</td></tr>
+        </table>
+        <p style="margin-top:28px">No galpão, o plugin das rodas deixa de publicar <code>odom → base_footprint</code>, para que a árvore de transformações tenha uma única fonte.</p>
+      </div>
+      <div>
+        <h3>Por que o GPS ficou de fora</h3>
+        <ul>
+          <li>Em um ambiente interno, ele não seria uma referência realista.</li>
+          <li>A correção absoluta já vem do AMCL.</li>
+          <li>Fundir os dois criaria duas correções concorrentes para a mesma transformação.</li>
+        </ul>
+        <h3 style="margin-top:26px">O que o <code>sensor_prep_node</code> resolve</h3>
+        <ul>
+          <li>No modo encoder, o plugin informa a velocidade sempre positiva: o nó recalcula o sinal.</li>
+          <li>O plugin da IMU não perturba a orientação: o nó soma ruído e preenche a covariância.</li>
+        </ul>
+      </div>
+    </div>
+    <span class="corredor">07</span>
+  </section>
+
+  <!-- 8. Mapa -->
+  <section class="slide" aria-label="Mapeamento">
+    <h2>Um mapa feito uma vez, com o SLAM da Prática 05.2</h2>
+    <div class="colunas e3" style="grid-template-columns: 420px 1fr">
+      <div class="planta-moldura"><img src="media/mapa_galpao_tema.png" alt="Mapa do galpão" style="width:100%;display:block;image-rendering:pixelated"></div>
+      <div>
+        <table class="tabela">
+          <tr><td>Ferramenta</td><td><code>slam_toolbox</code>, assíncrono, com fechamento de laços</td></tr>
+          <tr><td>Tamanho</td><td>13.95 × 20.85 m (279 × 417 células)</td></tr>
+          <tr><td>Resolução</td><td>0.05 m por célula</td></tr>
+          <tr><td>Origem</td><td>(−6.91, −10.40) m</td></tr>
+        </table>
+        <h3 style="margin-top:34px">A regra que alinha tudo</h3>
+        <p>O robô nasce em <span class="estacao">HOME</span>, virado para +x, tanto no mapeamento quanto na prova. Assim o frame <code>map</code> coincide com o <code>world</code> do avaliador, e as coordenadas das estações viram metas diretas para o Nav2.</p>
+      </div>
+    </div>
+    <span class="corredor">08</span>
+  </section>
+
+  <!-- 9. Nav2 -->
+  <section class="slide" aria-label="Navegação">
+    <h2>Navegação com o Nav2: segurança antes de velocidade</h2>
+    <div class="colunas">
+      <table class="tabela">
+        <tr><td>Localização</td><td>AMCL diferencial, 500 a 2000 partículas, pose inicial em <span class="estacao">HOME</span></td></tr>
+        <tr><td>Planejador global</td><td>NavFn, aceita um ponto livre a até 0.5 m da estação</td></tr>
+        <tr><td>Controlador</td><td>DWB a 20 Hz, até 0.45 m/s e 1.2 rad/s</td></tr>
+        <tr><td>Chegada</td><td>0.2 m, sem exigir orientação final</td></tr>
+        <tr><td>Segurança</td><td>contorno de 0.53 × 0.42 m, inflação de 0.45 m</td></tr>
+        <tr><td>Obstáculos móveis</td><td>lidar nos costmaps local e global</td></tr>
+      </table>
+      <div>
+        <h3>O problema das estações coladas nas estantes</h3>
+        <p>As estações de coleta ficam dentro da área de inflação, onde o Nav2 pode recusar a meta exata. A saída foi combinar a tolerância do planejador com oito pontos de aproximação a 0.35 m da estação, testados do mais próximo ao mais distante.</p>
+        <p class="nota" style="margin-top:18px">O avaliador aceita a chegada a até 0.65 m, então a margem de segurança não precisou diminuir.</p>
+      </div>
+    </div>
+    <span class="corredor">09</span>
+  </section>
+
+  <!-- 10. Árvore de comportamentos -->
+  <section class="slide" aria-label="Árvore de comportamentos">
+    <h2>A missão é uma árvore de comportamentos avaliada dez vezes por segundo</h2>
+    <div class="colunas d3">
+      <div class="arvore">
+        <ul>
+          <li><span class="tipo t-seq">sequência</span>Missão
+            <ul>
+              <li><span class="tipo t-acao">ação</span>Aguardar sistema</li>
+              <li><span class="tipo t-acao">ação</span>Iniciar prova</li>
+              <li><span class="tipo t-sel">seletor</span>Laço da missão
+                <ul>
+                  <li><span class="tipo t-cond">condição</span>Missão encerrada?</li>
+                  <li><span class="tipo t-seq">sequência</span>Replanejar
+                    <ul>
+                      <li><span class="tipo t-cond">condição</span>Precisa de plano?</li>
+                      <li><span class="tipo t-acao">ação</span>Enviar plano</li>
+                      <li><span class="tipo t-acao">ação</span>Confirmar replanejamento</li>
+                    </ul>
+                  </li>
+                  <li><span class="tipo t-seq">sequência</span>Executar tarefa
+                    <ul>
+                      <li><span class="tipo t-acao">ação</span>Escolher próxima tarefa</li>
+                      <li><span class="tipo t-acao">ação</span>Ir até a estação</li>
+                      <li><span class="tipo t-acao">ação</span>Concluir tarefa</li>
+                    </ul>
+                  </li>
+                  <li><span class="tipo t-acao">ação</span>Aguardar</li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h3>Replanejar vem antes de executar</h3>
+        <p>O seletor é reavaliado do primeiro filho a cada tick. Quando chega o bloqueio, “Precisa de plano?” vira verdadeiro, a meta em andamento no Nav2 é cancelada e um novo plano sai da posição atual do robô.</p>
+        <h3 style="margin-top:28px">Chegar não é o Nav2 dizer que chegou</h3>
+        <p>“Ir até a estação” só termina com o <code>ARRIVED</code> do avaliador, que mede pela pose verdadeira.</p>
+      </div>
+    </div>
+    <span class="corredor">10</span>
+  </section>
+
+  <!-- 11. Planejamento -->
+  <section class="slide" aria-label="Planejamento">
+    <h2>Planejamento exato da ordem das tarefas</h2>
+    <div class="colunas e3" style="grid-template-columns: 560px 1fr">
+      <div>
+        <div class="planta-moldura"><svg class="planta" data-planta="plano" role="img" aria-label="Rota inicial planejada"></svg></div>
+        <p class="legenda">Plano inicial, saindo de <code>HOME</code>: T1 → T5 → T3 → T2 → T4, com 14.90 m.</p>
+      </div>
+      <div>
+        <ul>
+          <li>Busca em profundidade com memorização sobre (tarefas restantes, última tarefa): exata e instantânea para até sete tarefas.</li>
+          <li>Custo em distância euclidiana, o mesmo critério que o avaliador usa para a eficiência da sequência.</li>
+          <li>Validação local antes de enviar: todas as pendentes, nenhuma repetida, dependências em ordem.</li>
+          <li>A menos de 0.3 m de uma estação, a rota parte da própria estação, para o erro de localização não alterar a comparação.</li>
+        </ul>
+        <p class="nota" style="margin-top:12px">O nó não guarda coordenadas fixas: estações e tarefas chegam do avaliador, inclusive no modo sorteado.</p>
+      </div>
+    </div>
+    <span class="corredor">11</span>
+  </section>
+
+  <!-- 12. Replanejamento -->
+  <section class="slide escuro" aria-label="Replanejamento">
+    <h2>O bloqueio de PACK_A, como aconteceu na prova</h2>
+    <div class="colunas e3" style="grid-template-columns: 560px 1fr">
+      <div>
+        <div class="planta-moldura"><svg class="planta" data-planta="replano" role="img" aria-label="Rota executada após o bloqueio"></svg></div>
+        <p class="legenda">Depois de T1 e T5, o novo plano foi T3 → T6 → T2 → T4 → T7, com todas as entregas em <code>PACK_B</code>.</p>
+      </div>
+      <div>
+        <div class="evento" style="grid-template-columns:1fr 1fr">
+          <div class="passo vermelho"><h3>O evento chega</h3><p><code>DYNAMIC_CHANGE</code>: <span class="estacao bloq">PACK_A</span> fora, T6 e T7 entram.</p></div>
+          <div class="passo"><h3>A meta antiga é cancelada</h3><p>O seletor prioriza “Replanejar” e o objetivo do Nav2 é cancelado.</p></div>
+          <div class="passo"><h3>Novo plano</h3><p><code>get_task</code>, planejador a partir da pose atual, <code>submit_plan</code> e <code>replan_ack</code>.</p></div>
+          <div class="passo"><h3>Execução retomada</h3><p>Chegadas confirmadas em <span class="estacao alt">RACK_B</span>, <span class="estacao alt">RACK_D</span> e três vezes em <span class="estacao alt">PACK_B</span>.</p></div>
+        </div>
+        <p style="margin-top:26px">Perto do instante previsto do evento, o nó segura o pedido de navegação (de 2 s antes até no máximo 15 s depois), para não pedir uma estação que acabou de ser bloqueada. O robô continua andando enquanto espera.</p>
+      </div>
+    </div>
+    <span class="corredor">12</span>
+  </section>
+
+  <!-- 13. Robustez -->
+  <section class="slide" aria-label="Robustez">
+    <h2>Protegendo a pontuação do que um teste rápido não mostra</h2>
+    <table class="tabela" style="font-size:23px">
+      <tr><th style="width:40%">Risco</th><th>O que o nó faz</th></tr>
+      <tr><td>Pedir uma estação bloqueada</td><td>Só envia <code>navigate</code> fora da lista de bloqueio e segura o pedido perto do evento</td></tr>
+      <tr><td>Comando perdido ou recusado</td><td>Espera a resposta em <code>/challenge04/events</code>, com tempo limite e reenvio</td></tr>
+      <tr><td>Primeira mensagem perdida no DDS</td><td>Só publica depois que o avaliador está inscrito no tópico</td></tr>
+      <tr><td>Robô seguindo uma meta antiga</td><td>Cancela o objetivo do Nav2 ao replanejar, ao encerrar e ao desligar</td></tr>
+      <tr><td>Falha de navegação</td><td>Tempo limite por meta, oito pontos alternativos e pausa de 20 s para a estação que falhou</td></tr>
+      <tr><td>Nota de tempo reduzida após o fim</td><td>Nunca chama <code>get_score</code> depois do <code>FINISHED</code></td></tr>
+      <tr><td>Plano recusado repetidamente</td><td>Depois de três falhas, segue a ordem calculada localmente</td></tr>
+    </table>
+    <span class="corredor">13</span>
+  </section>
+
+  <!-- 14. Testes -->
+  <section class="slide" aria-label="Testes e validação">
+    <h2>Testado antes de chegar ao Gazebo</h2>
+    <div class="numeros">
+      <div class="numero"><div class="n">16</div><h3>testes unitários</h3><p>Planejador comparado com força bruta, validação de planos e tratamento de todos os eventos do avaliador. Rodam sem ROS, com <code>python3 -m pytest test/</code>.</p></div>
+      <div class="numero"><div class="n">31</div><h3>cenários de integração</h3><p>Avaliador original e nó de missão com um simulador simples, erro de localização e falhas sorteadas. Todas as missões concluídas, de 29.67 a 29.93 pontos.</p></div>
+      <div class="numero"><div class="n">3</div><h3>execuções com o Nav2 em Docker</h3><p>Nav2, AMCL e EKF com a configuração do repositório em um galpão sintético: 29.68, 29.76 e 29.77 pontos, sem colisões.</p></div>
+    </div>
+    <p class="nota" style="margin-top:44px">Parte do desenvolvimento foi feita em macOS, onde o Gazebo Classic não roda. Por isso a lógica da missão ganhou ambientes de teste próprios.</p>
+    <span class="corredor">14</span>
+  </section>
+
+  <!-- 15. Evolução das práticas -->
+  <section class="slide" aria-label="Evolução das práticas">
+    <h2>Cada prática virou uma peça da tarefa final</h2>
+    <div class="trilha">
+      <div class="marco"><div class="pino">P01</div><h3>URDF</h3><p>modelo do robô no Gazebo</p></div>
+      <div class="marco"><div class="pino">P02</div><h3>Tração</h3><p>plugin diferencial, <code>/cmd_vel</code> e odometria</p></div>
+      <div class="marco"><div class="pino">P03</div><h3>Controle</h3><p>pose ponto a ponto; a ideia de missão por metas</p></div>
+      <div class="marco"><div class="pino">P04</div><h3>Sensores</h3><p>lidar, IMU, GPS e câmera com ruído</p></div>
+      <div class="marco"><div class="pino">P05.1</div><h3>EKF</h3><p>fusão das rodas e da IMU</p></div>
+      <div class="marco"><div class="pino">P05.2</div><h3>SLAM</h3><p>o mapa do galpão</p></div>
+      <div class="marco final"><div class="pino">Final</div><h3>Missão</h3><p>Nav2, árvore de comportamentos e planejador</p></div>
+    </div>
+    <p style="margin-top:56px">O controlador da Prática 03 foi substituído pelo Nav2, mas a ideia de missão como sequência de metas evoluiu para a árvore de comportamentos. Cada prática continua em uma branch própria do repositório.</p>
+    <span class="corredor">15</span>
+  </section>
+
+  <!-- 16. Problemas e lições -->
+  <section class="slide" aria-label="Problemas e lições">
+    <h2>O que deu errado no caminho</h2>
+    <table class="tabela" style="font-size:22px">
+      <tr><th style="width:38%">Problema</th><th>Solução</th></tr>
+      <tr><td>Odometria que não errava</td><td>Plugin no modo encoder: o viés das rodas passou a gerar deriva de verdade</td></tr>
+      <tr><td>Duas fontes para a mesma TF</td><td>Só o EKF publica <code>odom → base_footprint</code> no galpão</td></tr>
+      <tr><td>Rodas fora do eixo da base</td><td>Rodas na origem da base e centro de massa entre o eixo e a roda de apoio</td></tr>
+      <tr><td>Frames <code>map</code> e <code>world</code> desalinhados</td><td>Robô sempre nasce em <code>HOME</code> virado para +x, e o AMCL começa nessa pose</td></tr>
+      <tr><td>Simulação lenta estourando o tempo limite</td><td>Tempo limite de cada meta ampliado de 90 para 180 s (medido em tempo real)</td></tr>
+      <tr><td>Tempo do avaliador contando após o fim</td><td>Nenhuma consulta de pontuação depois do <code>FINISHED</code></td></tr>
+    </table>
+    <span class="corredor">16</span>
+  </section>
+
+  <!-- 17. Melhorias futuras -->
+  <section class="slide" aria-label="Melhorias futuras">
+    <h2>Próximos passos</h2>
+    <div class="colunas">
+      <div>
+        <h3>Ganhar o ponto de tempo que faltou</h3>
+        <ul>
+          <li>Velocidade maior nos corredores largos e controladores mais suaves (Regulated Pure Pursuit ou MPPI).</li>
+          <li>Ordem de execução pelo comprimento real dos caminhos do Nav2, mantendo o plano enviado no critério do avaliador.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Deixar o robô mais esperto</h3>
+        <ul>
+          <li><code>collision_monitor</code> para reduzir a velocidade perto dos obstáculos móveis.</li>
+          <li>Marcadores ArUco nas estações, usando a câmera para confirmar a chegada.</li>
+          <li>Árvore publicada com <code>py_trees_ros</code> para acompanhar a missão ao vivo.</li>
+        </ul>
+      </div>
+    </div>
+    <span class="corredor">17</span>
+  </section>
+
+  <!-- 18. Encerramento -->
+  <section class="slide escuro fim" aria-label="Encerramento">
+    <span class="selo" style="display:inline-block;font-family:var(--display);font-weight:700;font-size:24px;background:var(--amarelo);color:var(--tinta);padding:6px 16px;border-radius:4px">29.48 de 30</span>
+    <h1>Obrigado</h1>
+    <div class="equipe">
+      <span>Aurélio Batista Maciel Filho</span>
+      <span>Beatriz Moura Almeida</span>
+      <span>Matheus de Mendonça Barbosa</span>
+      <span>Matheus Ferreira Miranda da Paixão</span>
+    </div>
+    <p class="link">Código, documentação e vídeo: <a href="https://github.com/BiaMouraa/robotica/tree/atividade_final">github.com/BiaMouraa/robotica</a>, branch <code>atividade_final</code></p>
+    <span class="corredor">18</span>
+  </section>
+
+</main>
+
+<div class="barra-progresso" id="progresso"></div>
+<nav class="controles" aria-label="Navegação dos slides">
+  <button type="button" id="anterior" aria-label="Slide anterior">‹</button>
+  <span class="contador" id="contador">1 / 18</span>
+  <button type="button" id="proximo" aria-label="Próximo slide">›</button>
+  <button type="button" id="tela" aria-label="Tela cheia (tecla F)" title="Tela cheia (tecla F). Navegue com as setas ou a barra de espaço.">⛶</button>
+</nav>
+
+<script>
+(() => {
+  /* ---------- Planta do galpão a partir das coordenadas reais ----------
+     mapa_galpao_tema.png: 558 × 834 px = 2 × o mapa do slam_toolbox (279 × 417),
+     resolução 0.05 m/célula, origem (−6.91, −10.40). */
+  const RES = 0.05, OX = -6.91, OY = -10.40, ESC = 2, H = 834;
+  const px = (x, y) => [((x - OX) / RES) * ESC, H - ((y - OY) / RES) * ESC];
+  const E = {
+    HOME: [0, 0], RACK_A: [-3.9, -0.96], RACK_B: [3.25, -1.24], RACK_C: [3.25, -6.75],
+    RACK_D: [3.25, -8.665], PACK_A: [0, -3], PACK_B: [1.5, -7.6], AUDIT: [0.8, -0.8]
+  };
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (n, a, pai) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (pai) pai.appendChild(e); return e; };
+
+  const ROTAS = {
+    plano:   { feito: ["HOME", "RACK_A", "AUDIT", "RACK_B", "PACK_A"], bloq: false },
+    replano: { feito: ["HOME", "RACK_A", "AUDIT"], depois: ["AUDIT", "RACK_B", "RACK_D", "PACK_B"], antigo: ["AUDIT", "RACK_B", "PACK_A"], bloq: true },
+    capa:    { feito: ["HOME", "RACK_A", "AUDIT"], depois: ["AUDIT", "RACK_B", "RACK_D", "PACK_B"], bloq: true }
+  };
+
+  function desenhar(svg, tipo) {
+    const r = ROTAS[tipo];
+    // Recorte: metade sul do mapa, onde estão as estações
+    svg.setAttribute("viewBox", "60 360 470 450");
+    el("image", { href: "media/mapa_galpao_tema.png", x: 0, y: 0, width: 558, height: 834, opacity: .9, style: "image-rendering:pixelated" }, svg);
+    const caminho = (lista, a) => el("polyline", Object.assign({ points: lista.map(n => px(...E[n]).join(",")).join(" "), fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" }, a), svg);
+    if (r.antigo) caminho(r.antigo, { stroke: "#D64545", "stroke-width": 3, "stroke-dasharray": "2 7", opacity: .9 });
+    caminho(r.feito, { stroke: "#2B3990", "stroke-width": 5 });
+    if (r.depois) caminho(r.depois, { stroke: "#C8894A", "stroke-width": 5, "stroke-dasharray": "12 6" });
+
+    for (const [nome, [x, y]] of Object.entries(E)) {
+      const [cx, cy] = px(x, y);
+      const bloq = r.bloq && nome === "PACK_A";
+      const usado = [...(r.feito || []), ...(r.depois || [])].includes(nome);
+      const g = el("g", {}, svg);
+      if (nome === "HOME") {
+        el("circle", { cx, cy, r: 9, fill: "#fff", stroke: "#141A3A", "stroke-width": 3 }, g);
+        el("circle", { cx, cy, r: 3.5, fill: "#141A3A" }, g);
+      } else {
+        el("rect", { x: cx - 8, y: cy - 8, width: 16, height: 16, rx: 2, fill: bloq ? "#D64545" : (usado ? "#F2C230" : "#fff"), stroke: "#141A3A", "stroke-width": 2.5 }, g);
+        if (bloq) { el("path", { d: `M${cx-5} ${cy-5}L${cx+5} ${cy+5}M${cx+5} ${cy-5}L${cx-5} ${cy+5}`, stroke: "#fff", "stroke-width": 2.5 }, g); }
+      }
+      const esq = ["RACK_A", "PACK_A", "PACK_B"].includes(nome);
+      const dy = nome === "AUDIT" ? -14 : (nome === "HOME" ? -14 : 5);
+      const t = el("text", { x: cx + (esq ? -14 : 14), y: cy + dy, "text-anchor": esq ? "end" : "start",
+        "font-family": "Bahnschrift, 'DIN Condensed', 'Avenir Next Condensed', 'Arial Narrow', sans-serif",
+        "font-weight": 700, "font-size": 15, fill: bloq ? "#D64545" : "#141A3A",
+        stroke: "#fff", "stroke-width": 4, "paint-order": "stroke" }, g);
+      t.textContent = nome;
+    }
+  }
+  document.querySelectorAll("svg[data-planta]").forEach(s => desenhar(s, s.dataset.planta));
+
+  /* ---------- Navegação ---------- */
+  const palco = document.getElementById("palco");
+  const slides = [...document.querySelectorAll(".slide")];
+  const contador = document.getElementById("contador");
+  const progresso = document.getElementById("progresso");
+  let atual = 0;
+
+  function ajustar() {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    palco.style.transform = `scale(${s}) translate(-50%, -50%)`;
+  }
+  function ir(n) {
+    atual = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => { s.classList.toggle("ativo", i === atual); s.setAttribute("aria-hidden", i !== atual); });
+    contador.textContent = `${atual + 1} / ${slides.length}`;
+    progresso.style.width = `${((atual + 1) / slides.length) * 100}%`;
+    history.replaceState(null, "", `#${atual + 1}`);
+  }
+  const telaCheia = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+
+  addEventListener("resize", ajustar);
+  addEventListener("keydown", e => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); ir(atual + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); ir(atual - 1); }
+    else if (e.key === "Home") ir(0);
+    else if (e.key === "End") ir(slides.length - 1);
+    else if (e.key === "f" || e.key === "F") telaCheia();
+  });
+  document.getElementById("anterior").onclick = () => ir(atual - 1);
+  document.getElementById("proximo").onclick = () => ir(atual + 1);
+  document.getElementById("tela").onclick = telaCheia;
+  let x0 = null;
+  addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) ir(atual + (dx < 0 ? 1 : -1)); x0 = null; });
+
+  ajustar();
+  ir((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

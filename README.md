@@ -23,7 +23,7 @@
 <br>
 <br>
 
-[Demonstração](#demonstração-e-resultado) · [Arquitetura](#arquitetura-do-sistema) · [Instalação](#instalação) · [Execução](#execução) · [Testes](#testes) · [Equipe](#equipe)
+[Apresentação](https://raw.githack.com/BiaMouraa/robotica/atividade_final/docs/apresentacao.html) · [Demonstração](#demonstração-e-resultado) · [Arquitetura](#arquitetura-do-sistema) · [Instalação](#instalação) · [Execução](#execução) · [Testes](#testes) · [Equipe](#equipe)
 
 </div>
 
@@ -40,6 +40,9 @@ Este repositório reúne o trabalho da disciplina de Robótica. Ao longo do seme
 | **Decisão** | Árvore de comportamentos (`py_trees`) + planejador exato de tarefas |
 | **Incertezas** | Odometria por encoder com viés de 5 %, IMU, lidar e GPS com ruído (ativos por padrão) |
 | **Branch de entrega** | `atividade_final` |
+
+> [!TIP]
+> **Apresentação do projeto:** [abrir os slides no navegador](https://raw.githack.com/BiaMouraa/robotica/atividade_final/docs/apresentacao.html) (setas ou espaço para navegar, <kbd>F</kbd> para tela cheia). O arquivo fonte é [`docs/apresentacao.html`](docs/apresentacao.html) e também pode ser baixado e aberto localmente.
 
 > [!NOTE]
 > Cada prática da disciplina tem uma branch própria; esta é a branch da entrega final. A lista completa está em [Evolução das práticas](#evolução-das-práticas).
@@ -1104,12 +1107,7 @@ O Gazebo Classic não roda no macOS, e parte do desenvolvimento foi feita nesse 
   </tr>
 </table>
 
-| Integrante | Contribuições |
-|---|---|
-| Beatriz Moura Almeida | Práticas 01, 03 e 04; correções da Prática 05; integração do robô no galpão; configuração do Nav2; árvore de comportamentos, planejador e estado da missão; testes; launch da tarefa final; documentação |
-| Matheus de Mendonça Barbosa | Prática 02 (robô diferencial no Gazebo); correções de launch, frames e RViz; Prática 05.1 (EKF e trajetória em oito); Prática 05.2 (SLAM com o `slam_toolbox` e script de execução) |
-| Matheus Ferreira Miranda da Paixão | Execução oficial da tarefa final no Gazebo e registro em vídeo da prova e da pontuação; documentação final do projeto (README, diagramas de arquitetura, capturas e mídias); revisão técnica da integração entre robô, Nav2 e missão |
-| Aurélio Batista Maciel Filho | Validação da pilha completa no Gazebo (mapeamento, localização com o AMCL e navegação entre as estações); acompanhamento das execuções de teste e análise dos resultados do avaliador; apoio na preparação da apresentação |
+<p align="center">Todo o projeto, das práticas à tarefa final, foi desenvolvido em conjunto pela equipe.</p>
 
 
 ---
@@ -1139,6 +1137,7 @@ O Gazebo Classic não roda no macOS, e parte do desenvolvimento foi feita nesse 
 │       diff_drive_controller.yaml práticas anteriores (registro histórico)
 ├── docs/
 │   ├── PRATICA_05_2_SLAM.md       roteiro da Prática 05.2
+│   ├── apresentacao.html          slides da apresentação do projeto (abrir no navegador)
 │   └── media/                     banner, mapa, capturas, GIF e vídeo da execução oficial
 ├── launch/
 │   ├── tarefa_final.launch.py     tarefa final completa (robô, Nav2 e missão)
