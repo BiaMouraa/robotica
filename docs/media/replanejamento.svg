@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="Espaço reservado: Replanejamento dinâmico">
+  <defs>
+    <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#60A5FA" stroke-opacity="0.08"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" rx="24" fill="#0F172A"/>
+  <rect width="1280" height="720" rx="24" fill="url(#g)"/>
+  <rect x="16" y="16" width="1248" height="688" rx="18" fill="none" stroke="#60A5FA" stroke-width="3" stroke-dasharray="14 10"/>
+  <g transform="translate(640 250)" fill="none" stroke="#93C5FD" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-60 -20 A 70 70 0 0 1 60 -20" />
+    <path d="M60 -20 l-4 -26 M60 -20 l-26 4"/>
+    <path d="M60 30 A 70 70 0 0 1 -60 30" stroke="#F59E0B"/>
+    <path d="M-60 30 l4 26 M-60 30 l26 -4" stroke="#F59E0B"/>
+  </g>
+  <g font-family="'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="640" y="370" font-size="44" font-weight="700" fill="#F8FAFC">Replanejamento dinâmico</text>
+    <text x="640" y="418" font-size="24" fill="#CBD5E1">Bloqueio de PACK_A e nova rota até PACK_B</text>
+    <rect x="370" y="462" width="540" height="56" rx="12" fill="#1E293B" stroke="#334155"/>
+    <text x="640" y="498" font-size="22" fill="#F59E0B" font-family="ui-monospace, Menlo, Consolas, monospace">docs/media/replanejamento.gif</text>
+    <text x="640" y="580" font-size="18" fill="#94A3B8">Espaço reservado · veja "Como adicionar imagens e vídeos"</text>
+  </g>
+</svg>
